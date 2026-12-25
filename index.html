@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOMENT BOOTH — 전체화면 셀프 포토부스</title>
+  <meta name="theme-color" content="#ff3b6f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="모먼트부스" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #f3f1ed;
+      --surface: #ffffff;
+      --ink: #121214;
+      --accent: #ff3b6f;
+      --accent-hover: #e2285a;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: "Inter", "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 10% 10%, rgba(255, 192, 214, 0.36), transparent 36%),
+        radial-gradient(circle at 90% 88%, rgba(186, 218, 255, 0.42), transparent 38%),
+        var(--bg);
+      color: var(--ink);
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(18, 18, 20, 0.08);
+      box-shadow: 0 18px 42px -18px rgba(18, 18, 20, 0.12);
+    }
+
+    .kiosk-screen {
+      min-height: calc(100vh - 64px);
+    }
+
+    .mirror { transform: scaleX(-1); }
+
+    .high-angle-lens {
+      transform: scale(0.92) perspective(900px) rotateX(6deg);
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .high-angle-lens.mirror {
+      transform: scaleX(-1) scale(0.92) perspective(900px) rotateX(6deg);
+    }
+
+    @keyframes screenIn {
+      0% { opacity: 0; transform: translateY(14px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .screen-enter {
+      animation: screenIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes flashAnim {
+      0% { opacity: 0.98; }
+      100% { opacity: 0; }
+    }
+    .shutter-flash { animation: flashAnim 0.45s ease-out forwards; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.45); opacity: 0; }
+      60% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .countdown-pop { animation: popIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes slotPrint {
+      0% { transform: translateY(-28px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    .print-reveal { animation: slotPrint 0.7s cubic-bezier(0.2, 0.85, 0.25, 1) forwards; }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(-4deg); }
+      50% { transform: translateY(-10px) rotate(-2deg); }
+    }
+    @keyframes floatSlowRight {
+      0%, 100% { transform: translateY(0px) rotate(5deg); }
+      50% { transform: translateY(-12px) rotate(7deg); }
+    }
+    @keyframes pulseCta {
+      0%, 100% { box-shadow: 0 18px 40px -10px rgba(255, 59, 111, 0.52), 0 0 0 0 rgba(255, 59, 111, 0.35); }
+      50% { box-shadow: 0 22px 46px -8px rgba(255, 59, 111, 0.62), 0 0 0 14px rgba(255, 59, 111, 0); }
+    }
+    .float-strip-left { animation: floatSlow 5.2s ease-in-out infinite; }
+    .float-strip-right { animation: floatSlowRight 6s ease-in-out infinite; }
+    .cta-pulse { animation: pulseCta 2.4s ease-in-out infinite; }
+
+    .sticker-item {
+      position: absolute;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      line-height: 1;
+      transform-origin: center center;
+    }
+    .sticker-item:active { cursor: grabbing; }
+    .sticker-item.selected {
+      outline: 2px dashed #ff3b6f;
+      outline-offset: 4px;
+      border-radius: 8px;
+      background: rgba(255, 59, 111, 0.08);
+    }
+
+    .frame-preview-container {
+      box-shadow: 0 26px 56px -18px rgba(0, 0, 0, 0.3), 0 4px 12px -4px rgba(0, 0, 0, 0.12);
+      transition: background 0.25s ease, width 0.25s ease;
+    }
+
+    .grain-overlay {
+      background-image: radial-gradient(rgba(255,255,255,0.22) 0.75px, transparent 0.75px), radial-gradient(rgba(0,0,0,0.2) 0.75px, transparent 0.75px);
+      background-size: 4px 4px;
+      background-position: 0 0, 2px 2px;
+      opacity: 0.28;
+      mix-blend-mode: overlay;
+    }
+
+    .vignette-overlay {
+      background: radial-gradient(circle, transparent 48%, rgba(0, 0, 0, 0.42) 100%);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    input[type="range"].booth-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: #e4e4e7;
+      outline: none;
+    }
+    input[type="range"].booth-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #121214;
+      cursor: pointer;
+      border: 2px solid #fff;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.25);
+    }
+  </style>
+</head>
+<body>
+  <!-- Minimal Full-Screen Kiosk Header (hidden on Welcome) -->
+  <header id="kioskHeader" class="sticky top-0 z-40 hidden h-16 border-b border-zinc-200/80 bg-white/88 backdrop-blur-md">
+    <div class="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 px-3 sm:px-6">
+      <!-- Left: Back & Home -->
+      <div class="flex shrink-0 items-center gap-1.5">
+        <button id="headerBackBtn" type="button" class="inline-flex h-10 items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 text-xs font-extrabold text-zinc-800 transition hover:bg-zinc-50 sm:text-sm">
+          <i data-lucide="chevron-left" class="h-4 w-4"></i>
+          <span class="hidden sm:inline">이전</span>
+        </button>
+        <button id="homeResetBtn" type="button" title="처음 화면으로" class="inline-flex h-10 items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 text-xs font-bold text-zinc-600 transition hover:bg-zinc-50">
+          <i data-lucide="home" class="h-4 w-4"></i>
+          <span class="hidden md:inline">처음으로</span>
+        </button>
+      </div>
+
+      <!-- Center: Visual Step Progress Bar -->
+      <div class="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-full bg-zinc-100 p-1">
+        <button type="button" data-step="layout" class="step-nav-btn shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition sm:px-3 sm:text-xs">1.프레임</button>
+        <button type="button" data-step="capture" class="step-nav-btn shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition sm:px-3 sm:text-xs">2.촬영</button>
+        <button type="button" data-step="pick" class="step-nav-btn shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition sm:px-3 sm:text-xs">3.배치·프레임</button>
+        <button type="button" data-step="customize" class="step-nav-btn shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition sm:px-3 sm:text-xs">4.꾸미기</button>
+        <button type="button" data-step="print" class="step-nav-btn shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-bold transition sm:px-3 sm:text-xs">5.저장</button>
+      </div>
+
+      <!-- Right: Auto-Advance, Fullscreen, Mute -->
+      <div class="flex shrink-0 items-center gap-1.5">
+        <button id="fullscreenToggleBtn" type="button" title="전체화면" class="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-50">
+          <i data-lucide="maximize" class="h-4 w-4"></i>
+        </button>
+        <button id="muteToggleBtn" type="button" title="셔터 소리 켜기/끄기" class="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white text-zinc-700 transition hover:bg-zinc-50">
+          <i data-lucide="volume-2" class="h-4 w-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="w-full">
+    <!-- ==================== STEP 0: WELCOME (FULLSCREEN) ==================== -->
+    <section id="stepWelcome" class="relative flex min-h-screen flex-col items-center justify-center px-5 py-10 sm:px-10">
+      <div class="absolute right-4 top-4 flex items-center gap-2 sm:right-6 sm:top-6">
+        <button id="welcomeAutoResetToggle" type="button" class="inline-flex h-10 items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/90 px-3.5 text-xs font-bold text-zinc-700 shadow-sm backdrop-blur transition hover:bg-white">
+          <span id="welcomeAutoResetDot" class="h-2 w-2 rounded-full bg-emerald-500"></span>
+          <span>자동 복귀 ON</span>
+        </button>
+        <button id="welcomeFullscreenBtn" type="button" class="inline-flex h-10 items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/90 px-3.5 text-xs font-bold text-zinc-700 shadow-sm backdrop-blur transition hover:bg-white">
+          <i data-lucide="maximize" class="h-4 w-4"></i>
+          <span class="hidden sm:inline">전체화면</span>
+        </button>
+      </div>
+
+      <div class="grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-12">
+        <div class="flex flex-col items-center text-center lg:col-span-7 lg:items-start lg:text-left">
+          <span class="inline-flex items-center gap-2 rounded-full bg-zinc-950 px-4 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-white shadow-sm">
+            <span class="h-2 w-2 rounded-full bg-[#ff3b6f] animate-pulse"></span>
+            TOUCH TO START · SELF BOOTH
+          </span>
+
+          <h1 class="mt-5 text-4xl font-black leading-[1.08] tracking-tight text-zinc-950 sm:text-6xl">
+            지나가면서 한 장,<br />
+            <span class="bg-gradient-to-r from-[#ff3b6f] to-[#ff7b54] bg-clip-text text-transparent">오늘의 네컷</span>을 남겨보세요
+          </h1>
+
+          <p class="mt-4 max-w-lg text-sm font-medium leading-relaxed text-zinc-600 sm:text-lg">
+            한 화면씩 큼직하게 고르고 <strong>다음 버튼</strong>을 눌러 진행해 보세요.<br class="hidden sm:block" />
+            태블릿·노트북 전체화면으로 켜두고 편하게 촬영해 보세요.
+          </p>
+
+          <div class="mt-8 flex w-full max-w-md flex-col gap-3 sm:flex-row lg:max-w-none">
+            <button id="welcomeStartBtn" type="button" class="cta-pulse inline-flex flex-1 items-center justify-center gap-3 rounded-full bg-[#ff3b6f] px-9 py-5 text-lg font-black text-white transition hover:scale-[1.02] hover:bg-[#e2285a] active:scale-[0.98] sm:text-xl lg:flex-initial">
+              <i data-lucide="camera" class="h-6 w-6"></i>
+              <span>터치해서 시작하기</span>
+              <i data-lucide="arrow-right" class="h-5 w-5"></i>
+            </button>
+            <button id="welcomeDemoBtn" type="button" class="inline-flex items-center justify-center gap-2 rounded-full border-2 border-zinc-200 bg-white/95 px-7 py-4 text-sm font-extrabold text-zinc-800 shadow-sm transition hover:border-zinc-400 hover:bg-white sm:text-base">
+              <i data-lucide="sparkles" class="h-5 w-5 text-[#ff3b6f]"></i>
+              <span>데모로 체험하기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Sample Strips -->
+        <div class="relative flex items-center justify-center py-4 lg:col-span-5">
+          <div class="relative flex items-center justify-center gap-4">
+            <div class="float-strip-left w-36 rounded-sm bg-zinc-950 p-2.5 shadow-2xl sm:w-44">
+              <div class="flex flex-col gap-2">
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-pink-200 to-rose-300 text-2xl">✌️</div>
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-sky-200 to-blue-300 text-2xl">😎</div>
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-amber-200 to-yellow-300 text-2xl">💖</div>
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-violet-200 to-purple-300 text-2xl">🫶</div>
+              </div>
+              <div class="mt-2.5 text-center text-[9px] font-black tracking-[0.2em] text-white">MOMENT</div>
+            </div>
+
+            <div class="float-strip-right -ml-6 mt-10 w-32 rounded-sm bg-[#f9f8f4] p-2.5 shadow-2xl ring-1 ring-zinc-200 sm:w-40">
+              <div class="mb-1.5 border-b border-dashed border-zinc-400 pb-1 text-center font-mono text-[8px] font-black text-zinc-800">★ MOMENT RECEIPT ★</div>
+              <div class="flex flex-col gap-1.5">
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-zinc-200 to-zinc-300 text-xl">✨</div>
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-rose-100 to-pink-200 text-xl">🎀</div>
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-emerald-100 to-teal-200 text-xl">🍀</div>
+                <div class="flex aspect-[4/3] items-center justify-center rounded-[2px] bg-gradient-to-br from-orange-100 to-amber-200 text-xl">📸</div>
+              </div>
+              <div class="mt-1.5 border-t border-dashed border-zinc-400 pt-1 text-center font-mono text-[7px] font-bold text-zinc-600">TOTAL ₩4,000</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 1: LAYOUT SELECT (FULLSCREEN) ==================== -->
+    <section id="stepLayout" class="kiosk-screen hidden flex-col items-center justify-center px-4 py-8 sm:px-8">
+      <div class="mx-auto flex w-full max-w-6xl flex-col items-center">
+        <div class="mb-8 text-center">
+          <span class="inline-block rounded-full bg-zinc-950 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-white">STEP 1 / 5</span>
+          <h2 class="mt-3 text-3xl font-black tracking-tight text-zinc-950 sm:text-4xl">어떤 레이아웃으로 찍을까요?</h2>
+          <p class="mt-2 text-sm font-medium text-zinc-500 sm:text-base">원하는 카드를 선택한 뒤 아래 '다음' 버튼을 눌러주세요</p>
+        </div>
+
+        <div id="layoutCardsGrid" class="grid w-full grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5"></div>
+
+        <div class="mt-8 flex items-center gap-3">
+          <button id="layoutNextBtn" type="button" class="inline-flex items-center gap-2 rounded-full bg-zinc-950 px-8 py-4 text-sm font-extrabold text-white shadow-md transition hover:bg-zinc-800 sm:text-base">
+            <span>다음: 사진 촬영하기</span>
+            <i data-lucide="arrow-right" class="h-5 w-5"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: FULLSCREEN CAMERA SHOOT ==================== -->
+    <section id="stepCapture" class="kiosk-screen hidden flex-col items-center justify-center px-3 py-4 sm:px-6 sm:py-6">
+      <div class="mx-auto flex w-full max-w-5xl flex-col gap-3">
+        <!-- Camera Top Control Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span id="cameraStatusDot" class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+            <span id="cameraStatusText" class="text-xs font-extrabold text-zinc-800 sm:text-sm">카메라 준비 중</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="highAngleToggleBtn" type="button" class="inline-flex h-9 items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 text-xs font-bold text-zinc-700 transition hover:bg-zinc-50">
+              <i data-lucide="scan" class="h-3.5 w-3.5"></i>
+              <span>하이앵글 0.5x</span>
+            </button>
+            <button id="mirrorToggleBtn" type="button" class="inline-flex h-9 items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 text-xs font-bold text-zinc-700 transition hover:bg-zinc-50">
+              <i data-lucide="flip-horizontal-2" class="h-3.5 w-3.5"></i>
+              <span>좌우반전 ON</span>
+            </button>
+            <button id="startCameraBtn" type="button" class="inline-flex h-9 items-center gap-1 rounded-full bg-zinc-950 px-3.5 text-xs font-bold text-white transition hover:bg-zinc-800">
+              <i data-lucide="video" class="h-3.5 w-3.5"></i>
+              <span>카메라 켜기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Giant Fullscreen Camera Viewport -->
+        <div class="relative aspect-[16/10] w-full overflow-hidden rounded-3xl bg-zinc-950 shadow-2xl sm:aspect-[4/3] sm:max-h-[60vh]">
+          <video id="cameraVideo" autoplay playsinline muted class="h-full w-full object-cover mirror transition-transform duration-300"></video>
+
+          <!-- Guide Frame -->
+          <div class="pointer-events-none absolute inset-4 rounded-2xl border border-white/25">
+            <div class="absolute left-0 top-0 h-6 w-6 rounded-tl-2xl border-l-2 border-t-2 border-white/80"></div>
+            <div class="absolute right-0 top-0 h-6 w-6 rounded-tr-2xl border-r-2 border-t-2 border-white/80"></div>
+            <div class="absolute bottom-0 left-0 h-6 w-6 rounded-bl-2xl border-b-2 border-l-2 border-white/80"></div>
+            <div class="absolute bottom-0 right-0 h-6 w-6 rounded-br-2xl border-b-2 border-r-2 border-white/80"></div>
+          </div>
+
+          <!-- HUD -->
+          <div class="pointer-events-none absolute left-4 top-4 flex items-center gap-2">
+            <span id="hudShotCounter" class="rounded-full bg-black/70 px-3.5 py-1.5 text-xs font-black tracking-wide text-white backdrop-blur-md sm:text-sm">SHOT 00 / 06</span>
+            <span id="hudAngleBadge" class="hidden rounded-full bg-[#ff3b6f] px-3 py-1 text-[11px] font-extrabold text-white">0.5x WIDE</span>
+          </div>
+
+          <!-- Camera Fallback -->
+          <div id="cameraFallback" class="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-800 px-6 text-center text-white">
+            <div class="mb-3 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10">
+              <i data-lucide="camera" class="h-8 w-8 text-pink-300"></i>
+            </div>
+            <h3 class="text-lg font-black sm:text-2xl">카메라를 켜거나 사진으로 시작해 보세요</h3>
+            <p class="mt-1.5 max-w-md text-xs text-zinc-300 sm:text-sm">연속 촬영이 끝나면 자동으로 베스트 컷 선택 화면으로 넘어가요</p>
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+              <button id="fallbackStartCamBtn" type="button" class="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-black text-zinc-950 transition hover:bg-zinc-100">
+                <i data-lucide="video" class="h-4 w-4"></i>
+                카메라 켜기
+              </button>
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#ff3b6f] px-5 py-3 text-sm font-black text-white transition hover:bg-[#e2285a]">
+                <i data-lucide="upload" class="h-4 w-4"></i>
+                사진 불러오기
+                <input id="batchUploadInput" type="file" accept="image/*" multiple class="hidden" />
+              </label>
+              <label class="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/40 bg-white/15 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/25">
+                <i data-lucide="smartphone" class="h-4 w-4"></i>
+                기기 카메라 앱으로 찍기
+                <input id="nativeCamInput" type="file" accept="image/*" capture="user" class="hidden" />
+              </label>
+              <button id="fillDemoBtn" type="button" class="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20">
+                <i data-lucide="wand-2" class="h-4 w-4"></i>
+                데모 6컷 채우기
+              </button>
+            </div>
+          </div>
+
+          <!-- Countdown Ring -->
+          <div id="countdownOverlay" class="pointer-events-none absolute inset-0 hidden items-center justify-center bg-black/30">
+            <div class="flex h-36 w-36 items-center justify-center rounded-full border-4 border-white/85 bg-black/45 backdrop-blur-md sm:h-44 sm:w-44">
+              <span id="countdownNumber" class="text-8xl font-black text-white">3</span>
+            </div>
+          </div>
+
+          <!-- Flash -->
+          <div id="flashOverlay" class="pointer-events-none absolute inset-0 bg-white opacity-0"></div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="h-2 w-full overflow-hidden rounded-full bg-zinc-200">
+          <div id="shootProgressBar" class="h-full w-0 rounded-full bg-[#ff3b6f] transition-all duration-300"></div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="glass-card flex flex-col gap-3 rounded-3xl p-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-1">
+              <span class="mr-1 text-xs font-bold text-zinc-500">총 컷</span>
+              <button type="button" data-totalshots="4" class="shot-count-btn rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-zinc-700">4컷</button>
+              <button type="button" data-totalshots="6" class="shot-count-btn rounded-full border border-zinc-950 bg-zinc-950 px-2.5 py-1 text-xs font-bold text-white">6컷</button>
+              <button type="button" data-totalshots="8" class="shot-count-btn rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-zinc-700">8컷</button>
+            </div>
+            <div class="flex items-center gap-1">
+              <span class="mr-1 text-xs font-bold text-zinc-500">타이머</span>
+              <button type="button" data-timer="0" class="timer-btn rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-zinc-700">0초</button>
+              <button type="button" data-timer="3" class="timer-btn rounded-full border border-zinc-950 bg-zinc-950 px-2.5 py-1 text-xs font-bold text-white">3초</button>
+              <button type="button" data-timer="5" class="timer-btn rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-zinc-700">5초</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="singleShotBtn" type="button" class="inline-flex h-12 items-center justify-center gap-1.5 rounded-full border-2 border-zinc-950 bg-white px-5 text-sm font-black text-zinc-950 transition hover:bg-zinc-50">
+              <i data-lucide="camera" class="h-4 w-4"></i>
+              <span>1컷 찍기</span>
+            </button>
+            <button id="autoShootBtn" type="button" class="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#ff3b6f] px-6 text-sm font-black text-white shadow-md transition hover:bg-[#e2285a] sm:flex-initial sm:text-base">
+              <i data-lucide="zap" class="h-5 w-5"></i>
+              <span id="autoShootLabel">6컷 연속 촬영 시작</span>
+            </button>
+            <button id="skipToPickBtn" type="button" class="inline-flex h-12 items-center justify-center gap-1 rounded-full bg-zinc-100 px-4 text-xs font-extrabold text-zinc-700 transition hover:bg-zinc-200">
+              <span>배치·프레임</span>
+              <i data-lucide="arrow-right" class="h-4 w-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Live Filter Pills -->
+        <div id="captureFilterList" class="no-scrollbar flex items-center justify-start gap-2 overflow-x-auto pb-1 sm:justify-center"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: PICK, ARRANGE & FRAME TOGETHER ==================== -->
+    <section id="stepPick" class="kiosk-screen hidden items-center justify-center px-4 py-5 sm:px-6">
+      <div class="mx-auto grid w-full max-w-7xl grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <!-- Left: Live Frame Preview with Placed Photos -->
+        <div class="glass-card flex flex-col items-center rounded-3xl p-4 sm:p-6 lg:col-span-5">
+          <div class="mb-2 flex w-full items-center justify-between">
+            <span class="text-xs font-extrabold text-zinc-500">STEP 3 / 5 · 실시간 프레임 미리보기</span>
+            <span id="selectedCountPill" class="rounded-full bg-[#ff3b6f] px-3 py-1 text-xs font-black text-white shadow-sm">0 / 4 선택됨</span>
+          </div>
+
+          <div class="flex min-h-[340px] w-full items-center justify-center py-2">
+            <div id="pickLiveFrameWrapper" class="frame-preview-container relative mx-auto overflow-hidden select-none">
+              <div id="pickLiveFrameMount" class="relative z-10"></div>
+            </div>
+          </div>
+
+          <p class="mt-1 text-center text-[11px] font-medium text-zinc-400">프레임 안의 사진을 누르면 제거할 수 있어요</p>
+        </div>
+
+        <!-- Right: Shot Picker + Frame Theme & Color Together -->
+        <div class="glass-card flex flex-col gap-5 rounded-3xl p-4 sm:p-6 lg:col-span-7">
+          <!-- Part A: Pick & Place Shots -->
+          <div>
+            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-black text-zinc-950 sm:text-lg">① 찍은 사진 고르기 & 배치</h2>
+                <p id="pickSubtitleText" class="text-xs text-zinc-500">원하는 순서대로 터치하면 왼쪽 프레임에 바로 배치돼요</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button id="pickResetOrderBtn" type="button" class="rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-bold text-zinc-600 hover:bg-zinc-50">선택 비우기</button>
+                <button id="pickDemoFillBtn" type="button" class="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-50">
+                  <i data-lucide="wand-2" class="h-3.5 w-3.5"></i> 데모 6컷
+                </button>
+                <label class="inline-flex cursor-pointer items-center gap-1 rounded-full border border-zinc-200 bg-white px-3 py-1 text-[11px] font-bold text-zinc-700 hover:bg-zinc-50">
+                  <i data-lucide="image-plus" class="h-3.5 w-3.5"></i> 사진 추가
+                  <input id="pickUploadInput" type="file" accept="image/*" multiple class="hidden" />
+                </label>
+              </div>
+            </div>
+            <div id="contactSheetGrid" class="grid grid-cols-3 gap-2.5 sm:grid-cols-3"></div>
+          </div>
+
+          <!-- Part B: Frame Theme & Solid Color Together -->
+          <div class="border-t border-zinc-100 pt-4">
+            <h2 class="mb-2.5 text-base font-black text-zinc-950 sm:text-lg">② 프레임 테마 & 컬러 선택</h2>
+            <div id="step2ThemeGrid" class="grid grid-cols-3 gap-2 sm:grid-cols-5"></div>
+            <div class="mt-3">
+              <div class="mb-1.5 text-[11px] font-bold text-zinc-400">단색 컬러</div>
+              <div id="step2SolidGrid" class="grid grid-cols-6 gap-2 sm:grid-cols-12"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-4">
+            <button id="pickRetakeBtn" type="button" class="inline-flex h-12 items-center gap-1.5 rounded-full border-2 border-zinc-200 bg-white px-5 text-sm font-bold text-zinc-700 transition hover:bg-zinc-50">
+              <i data-lucide="camera" class="h-4 w-4"></i>
+              <span>다시 촬영</span>
+            </button>
+            <button id="pickNextBtn" type="button" class="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-zinc-950 px-7 text-sm font-black text-white shadow-md transition hover:bg-zinc-800 sm:flex-initial sm:text-base">
+              <span>완료 · 보정·스티커 꾸미기</span>
+              <i data-lucide="arrow-right" class="h-5 w-5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 5: FULLSCREEN CUSTOMIZE ==================== -->
+    <section id="stepCustomize" class="kiosk-screen hidden items-center justify-center px-4 py-5 sm:px-6">
+      <div class="mx-auto grid w-full max-w-6xl grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        <!-- Left Frame Live Preview -->
+        <div class="glass-card flex flex-col items-center rounded-3xl p-4 sm:p-6 lg:col-span-6">
+          <div class="mb-2 flex w-full items-center justify-between">
+            <span class="text-xs font-extrabold text-zinc-500">STEP 4 / 5 · 라이브 미리보기</span>
+            <span id="canvasModeBadge" class="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-bold text-zinc-700">스티커 이동 모드</span>
+          </div>
+
+          <div class="flex min-h-[340px] w-full items-center justify-center py-2">
+            <div id="previewFrameWrapper" class="frame-preview-container relative mx-auto overflow-hidden select-none">
+              <div id="previewContentMount" class="relative z-10"></div>
+              <canvas id="doodleCanvas" class="pointer-events-none absolute inset-0 z-20 h-full w-full touch-none"></canvas>
+              <div id="stickerLayer" class="absolute inset-0 z-30 overflow-hidden"></div>
+            </div>
+          </div>
+
+          <div id="stickerEditBar" class="mt-2 hidden w-full max-w-sm items-center justify-between rounded-2xl border border-pink-200 bg-pink-50 px-3 py-2">
+            <span id="selectedStickerLabel" class="text-xs font-bold text-pink-700">스티커</span>
+            <div class="flex items-center gap-1">
+              <button id="stkSmallerBtn" type="button" class="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-700 shadow-sm">－</button>
+              <button id="stkLargerBtn" type="button" class="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-700 shadow-sm">＋</button>
+              <button id="stkRotateLeftBtn" type="button" class="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-700 shadow-sm">↺</button>
+              <button id="stkRotateRightBtn" type="button" class="rounded-lg bg-white px-2.5 py-1 text-xs font-bold text-zinc-700 shadow-sm">↻</button>
+              <button id="stkDeleteBtn" type="button" class="rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-bold text-white shadow-sm">삭제</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Tools -->
+        <div class="glass-card flex flex-col gap-4 rounded-3xl p-4 sm:p-5 lg:col-span-6">
+          <div class="grid grid-cols-4 gap-1 rounded-2xl bg-zinc-100 p-1">
+            <button type="button" data-panel="beauty" class="cust-tab rounded-xl bg-white py-2.5 text-xs font-extrabold text-zinc-950 shadow-sm transition">필터·보정</button>
+            <button type="button" data-panel="sticker" class="cust-tab rounded-xl py-2.5 text-xs font-bold text-zinc-600 transition hover:text-zinc-950">스티커</button>
+            <button type="button" data-panel="doodle" class="cust-tab rounded-xl py-2.5 text-xs font-bold text-zinc-600 transition hover:text-zinc-950">손그림 펜</button>
+            <button type="button" data-panel="text" class="cust-tab rounded-xl py-2.5 text-xs font-bold text-zinc-600 transition hover:text-zinc-950">문구·순서</button>
+          </div>
+
+          <!-- Panel: Beauty & Filter -->
+          <div id="panelBeauty" class="cust-panel space-y-4">
+            <div id="customizeFilterGrid" class="grid grid-cols-2 gap-2 sm:grid-cols-4"></div>
+
+            <div class="space-y-3 rounded-2xl border border-zinc-200 bg-zinc-50/70 p-3.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold text-zinc-700">뽀샤시 · 색감 조절</h3>
+                <button id="resetAdjustBtn" type="button" class="text-[11px] font-bold text-zinc-500 hover:text-zinc-900">초기화</button>
+              </div>
+              <div>
+                <div class="mb-1 flex justify-between text-[11px] font-semibold text-zinc-600"><span>밝기</span><span id="valBrightness">100%</span></div>
+                <input id="sliderBrightness" type="range" min="75" max="140" value="100" class="booth-slider w-full" />
+              </div>
+              <div>
+                <div class="mb-1 flex justify-between text-[11px] font-semibold text-zinc-600"><span>대비</span><span id="valContrast">100%</span></div>
+                <input id="sliderContrast" type="range" min="75" max="140" value="100" class="booth-slider w-full" />
+              </div>
+              <div>
+                <div class="mb-1 flex justify-between text-[11px] font-semibold text-zinc-600"><span>따뜻함</span><span id="valWarmth">0%</span></div>
+                <input id="sliderWarmth" type="range" min="0" max="50" value="0" class="booth-slider w-full" />
+              </div>
+              <div>
+                <div class="mb-1 flex justify-between text-[11px] font-semibold text-zinc-600"><span>채도</span><span id="valSaturate">100%</span></div>
+                <input id="sliderSaturate" type="range" min="0" max="160" value="100" class="booth-slider w-full" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <button id="grainToggleBtn" type="button" class="flex flex-col items-center gap-1 rounded-2xl border border-zinc-200 bg-white px-2 py-2.5 text-[11px] font-bold text-zinc-700">
+                <span>필름 그레인</span>
+                <span id="grainStatusBadge" class="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px]">OFF</span>
+              </button>
+              <button id="vignetteToggleBtn" type="button" class="flex flex-col items-center gap-1 rounded-2xl border border-zinc-200 bg-white px-2 py-2.5 text-[11px] font-bold text-zinc-700">
+                <span>플래시 비네팅</span>
+                <span id="vignetteStatusBadge" class="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px]">OFF</span>
+              </button>
+              <button id="roundedToggleBtn" type="button" class="flex flex-col items-center gap-1 rounded-2xl border border-zinc-200 bg-white px-2 py-2.5 text-[11px] font-bold text-zinc-700">
+                <span>둥근 모서리</span>
+                <span id="roundedStatusBadge" class="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px]">OFF</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel: Sticker -->
+          <div id="panelSticker" class="cust-panel hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-zinc-500">터치해서 붙이고 드래그해 이동하세요</span>
+              <button id="clearStickersBtn" type="button" class="text-xs font-bold text-rose-500 hover:text-rose-600">전체 지우기</button>
+            </div>
+            <div id="stickerPickerGrid" class="grid grid-cols-5 gap-2 sm:grid-cols-6"></div>
+          </div>
+
+          <!-- Panel: Doodle Pen -->
+          <div id="panelDoodle" class="cust-panel hidden space-y-4">
+            <div class="flex items-center justify-between rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3">
+              <div>
+                <div class="text-xs font-extrabold text-zinc-900">손그림 펜 켜기</div>
+                <div class="text-[10px] text-zinc-500">사진 위에 손가락·마우스로 직접 그려보세요</div>
+              </div>
+              <button id="doodleModeToggleBtn" type="button" class="relative inline-flex h-6 w-11 items-center rounded-full bg-zinc-300 transition">
+                <span id="doodleModeDot" class="inline-block h-4 w-4 translate-x-1 rounded-full bg-white shadow transition"></span>
+              </button>
+            </div>
+            <div id="penColorGrid" class="flex flex-wrap gap-2.5"></div>
+            <div>
+              <div class="mb-1 flex justify-between text-xs font-bold text-zinc-500"><span>굵기</span><span id="penSizeLabel">4px</span></div>
+              <input id="penSizeSlider" type="range" min="2" max="14" value="4" class="booth-slider w-full" />
+            </div>
+            <div class="flex gap-2">
+              <button id="doodleUndoBtn" type="button" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50">
+                <i data-lucide="undo-2" class="h-4 w-4"></i> 실행 취소
+              </button>
+              <button id="doodleClearBtn" type="button" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-600 hover:bg-rose-100">
+                <i data-lucide="eraser" class="h-4 w-4"></i> 전체 지우기
+              </button>
+            </div>
+          </div>
+
+          <!-- Panel: Text & Order -->
+          <div id="panelText" class="cust-panel hidden space-y-4">
+            <div>
+              <label for="frameTitleInput" class="mb-1 block text-xs font-bold text-zinc-500">브랜드 / 메인 타이틀</label>
+              <input id="frameTitleInput" type="text" maxlength="26" value="MOMENT BOOTH" class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm font-bold text-zinc-950 outline-none focus:border-zinc-950" />
+            </div>
+            <div>
+              <label for="frameSubInput" class="mb-1 block text-xs font-bold text-zinc-500">날짜 / 한줄 메모</label>
+              <input id="frameSubInput" type="text" maxlength="38" value="" class="w-full rounded-xl border border-zinc-200 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-950 outline-none focus:border-zinc-950" />
+            </div>
+            <div class="flex items-center justify-between rounded-2xl border border-zinc-200 bg-zinc-50 px-3.5 py-2.5">
+              <span class="text-xs font-bold text-zinc-700">미니 QR 스탬프 표시</span>
+              <button id="qrToggleBtn" type="button" class="relative inline-flex h-6 w-11 items-center rounded-full bg-zinc-950 transition">
+                <span id="qrToggleDot" class="inline-block h-4 w-4 translate-x-6 rounded-full bg-white shadow transition"></span>
+              </button>
+            </div>
+            <div class="border-t border-zinc-100 pt-3">
+              <h3 class="mb-2 text-xs font-bold text-zinc-500">사진 순서 바꾸기</h3>
+              <div id="reorderGrid" class="grid grid-cols-3 gap-2 sm:grid-cols-6"></div>
+              <p id="reorderHint" class="mt-1.5 text-[11px] text-zinc-500">자리를 바꿀 첫 번째 컷을 선택하세요.</p>
+            </div>
+          </div>
+
+          <!-- Big Finish CTA -->
+          <div class="flex gap-2 border-t border-zinc-100 pt-3">
+            <button id="goToPrintBtn" type="button" class="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#ff3b6f] px-6 text-base font-black text-white shadow-lg transition hover:bg-[#e2285a]">
+              <i data-lucide="printer" class="h-5 w-5"></i>
+              <span>완성 · 인화하러 가기</span>
+              <i data-lucide="arrow-right" class="h-5 w-5"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 6: FULLSCREEN PRINT & SAVE ==================== -->
+    <section id="stepPrint" class="kiosk-screen hidden items-center justify-center px-4 py-6 sm:px-8">
+      <div class="mx-auto grid w-full max-w-5xl grid-cols-1 items-center gap-6 lg:grid-cols-12">
+        <div class="glass-card flex flex-col items-center rounded-3xl p-6 lg:col-span-7">
+          <div class="mb-1 h-2.5 w-60 rounded-full bg-zinc-900 shadow-inner sm:w-80"></div>
+          <div class="print-reveal flex min-h-[340px] w-full items-center justify-center rounded-2xl bg-zinc-100/70 p-5">
+            <img id="finalExportPreviewImg" alt="완성된 포토부스 인화지" class="max-h-[56vh] w-auto rounded-sm shadow-2xl" />
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4 lg:col-span-5">
+          <div class="glass-card space-y-3 rounded-3xl p-5">
+            <div>
+              <span class="inline-block rounded-full bg-emerald-100 px-3 py-0.5 text-[10px] font-extrabold text-emerald-700">STEP 5 / 5 · COMPLETE</span>
+              <h2 class="mt-2 text-2xl font-black text-zinc-950">인화가 완료되었어요!</h2>
+              <p class="mt-0.5 text-xs text-zinc-500">아래 버튼으로 고화질 사진이나 2장 페어 인화지를 저장하세요.</p>
+            </div>
+
+            <button id="downloadSingleBtn" type="button" class="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#ff3b6f] px-5 text-sm font-black text-white shadow-md transition hover:bg-[#e2285a]">
+              <i data-lucide="download" class="h-5 w-5"></i>
+              <span>고화질 PNG 저장 (1장)</span>
+            </button>
+            <button id="downloadTwinBtn" type="button" class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-zinc-950 px-5 text-sm font-extrabold text-white transition hover:bg-zinc-800">
+              <i data-lucide="columns-2" class="h-4 w-4"></i>
+              <span>부스 2장 페어 저장 (Twin Print)</span>
+            </button>
+            <button id="nextGuestBtn" type="button" class="inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl border-2 border-zinc-950 bg-white px-4 text-sm font-black text-zinc-950 transition hover:bg-zinc-50">
+              <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+              <span>처음으로 (다음 손님 준비)</span>
+            </button>
+
+            <div id="autoReturnBanner" class="flex items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 text-xs font-bold text-zinc-600">
+              <span id="autoReturnText">45초 후 시작 화면으로 자동 복귀</span>
+              <button id="pauseAutoReturnBtn" type="button" class="text-[#ff3b6f] hover:underline">일시정지</button>
+            </div>
+          </div>
+
+          <div class="glass-card rounded-3xl p-4">
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-xs font-black text-zinc-900">촬영 타임랩스 재생</span>
+              <button id="timelapsePlayToggleBtn" type="button" class="rounded-full bg-zinc-950 px-3 py-1 text-[10px] font-bold text-white">일시정지</button>
+            </div>
+            <div class="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-zinc-950">
+              <canvas id="timelapseCanvas" width="640" height="400" class="h-full w-full object-cover"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Save Fallback Modal (works on iPad/iPhone/shared links where auto-download is blocked) -->
+  <div id="saveFallbackModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+    <div class="flex max-h-[90vh] w-full max-w-md flex-col items-center gap-3 overflow-y-auto rounded-3xl bg-white p-5 shadow-2xl">
+      <div class="flex w-full items-center justify-between">
+        <h3 id="saveModalTitle" class="text-base font-black text-zinc-950">이미지 직접 저장하기</h3>
+        <button id="closeSaveModalBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 text-sm font-bold text-zinc-700 hover:bg-zinc-200">✕</button>
+      </div>
+      <p class="w-full rounded-xl bg-amber-50 px-3 py-2 text-[11px] font-semibold leading-relaxed text-amber-800">
+        자동 다운로드가 막혀 있는 환경에서는 파일이 폴더에 안 생길 수 있어요.<br />
+        아래 사진을 <strong>태블릿·폰은 길게 눌러 ‘사진에 저장’</strong>, <strong>노트북은 우클릭 → ‘다른 이름으로 저장’</strong> 해 주세요!
+      </p>
+      <div class="flex w-full items-center justify-center rounded-2xl bg-zinc-100 p-3">
+        <img id="saveModalImg" alt="저장할 네컷사진" class="max-h-[52vh] w-auto rounded-sm shadow-lg" />
+      </div>
+      <div class="flex w-full gap-2">
+        <button id="saveModalRetryBtn" type="button" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#ff3b6f] px-4 py-2.5 text-xs font-extrabold text-white hover:bg-[#e2285a]">
+          다시 파일 다운로드 시도
+        </button>
+        <button id="saveModalCloseBtn2" type="button" class="inline-flex items-center justify-center rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-bold text-zinc-700 hover:bg-zinc-50">
+          닫기
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="pointer-events-none fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 flex-col items-center gap-2"></div>
+
+  <script>
+    const STEP_ORDER = ["welcome", "layout", "capture", "pick", "customize", "print"];
+
+    const LAYOUTS = [
+      { id: "strip", name: "1×4 스트립", slots: 4, badge: "클래식", desc: "인생네컷 기본 세로형" },
+      { id: "grid", name: "2×2 그리드", slots: 4, badge: "포토이즘", desc: "깔끔한 4분할 정방형" },
+      { id: "six", name: "2×3 6컷", slots: 6, badge: "하이앵글", desc: "넉넉하게 담는 6컷" },
+      { id: "receipt", name: "영수증 4컷", slots: 4, badge: "HOT", desc: "바코드·영수증 감성" },
+      { id: "magazine", name: "매거진 표지", slots: 4, badge: "트렌디", desc: "화보 느낌 커버 디자인" }
+    ];
+
+    const THEMES = [
+      { id: "none", name: "단색 심플", desc: "클래식 스튜디오", preview: "background:#121214" },
+      { id: "receipt-paper", name: "열전사 영수증", desc: "바코드·날짜 감성", preview: "background:#f9f8f4;border:1px dashed #9ca3af" },
+      { id: "metallic", name: "Y2K 실버 메탈릭", desc: "크롬 그라데이션", preview: "background:linear-gradient(135deg,#e5e7eb 0%,#9ca3af 48%,#f3f4f6 100%)" },
+      { id: "cherry-stripe", name: "체리 스트라이프", desc: "레트로 줄무늬", preview: "background:repeating-linear-gradient(90deg,#fff1f2 0 10px,#fda4af 10px 20px)" },
+      { id: "denim", name: "데님 블루", desc: "스트릿 워싱", preview: "background:linear-gradient(160deg,#1e3a8a 0%,#3b82f6 100%)" },
+      { id: "film", name: "필름 스트립", desc: "아날로그 구멍", preview: "background:#111111" },
+      { id: "checker-pink", name: "하이틴 핑크체크", desc: "러블리 체크", preview: "background:repeating-conic-gradient(#ffb3cb 0% 25%,#fff6f9 0% 50%) 50% / 14px 14px" },
+      { id: "aurora", name: "오로라 홀로그램", desc: "파스텔 무드", preview: "background:linear-gradient(155deg,#a8dadc 0%,#cdb4db 50%,#ffc8dd 100%)" },
+      { id: "sunset", name: "선셋 필름", desc: "노을 그라데이션", preview: "background:linear-gradient(160deg,#ff7b9c 0%,#ffbe0b 55%,#fb5607 100%)" },
+      { id: "xmas-snow", name: "화이트 스노우 ❄️", desc: "크리스마스 눈꽃", preview: "background:linear-gradient(165deg,#eef6ff 0%,#dbeafe 55%,#f8fafc 100%);border:1px solid #bfdbfe" },
+      { id: "xmas-candycane", name: "캔디케인 🍬", desc: "홀리데이 스트라이프", preview: "background:repeating-linear-gradient(-45deg,#b91c1c 0 8px,#fef2f2 8px 16px,#166534 16px 22px,#fef2f2 22px 30px)" },
+      { id: "xmas-pine", name: "딥그린 트리 🎄", desc: "포레스트 & 골드", preview: "background:linear-gradient(160deg,#0b3b2c 0%,#14532d 60%,#0f3d2e 100%);border:1px solid #eab308" },
+      { id: "xmas-velvet", name: "산타 벨벳 🎅", desc: "크림슨 & 골드", preview: "background:linear-gradient(160deg,#6b1111 0%,#991b1b 55%,#7f1d1d 100%);border:1px solid #fde68a" }
+    ];
+
+    const SOLID_COLORS = [
+      { name: "블랙", hex: "#121214" }, { name: "화이트", hex: "#faf9f6" },
+      { name: "핑크", hex: "#ffd6e4" }, { name: "스카이", hex: "#c7e2ff" },
+      { name: "버터", hex: "#fff3b0" }, { name: "말차", hex: "#cbe3c1" },
+      { name: "라벤더", hex: "#dfd3f8" }, { name: "차콜", hex: "#374151" },
+      { name: "버건디", hex: "#5a1a27" }, { name: "코발트", hex: "#1d4ed8" },
+      { name: "피치", hex: "#ffe0cc" }, { name: "민트", hex: "#c7f2e3" }
+    ];
+
+    const FILTERS = [
+      { id: "normal", name: "원본", css: "" },
+      { id: "clean", name: "클린 부스", css: "brightness(1.09) contrast(1.04) saturate(0.96)" },
+      { id: "warm", name: "웜 필름", css: "contrast(1.06) saturate(1.18) sepia(0.16) brightness(1.03)" },
+      { id: "cool", name: "쿨톤 청량", css: "contrast(1.08) saturate(0.95) brightness(1.06) hue-rotate(-10deg)" },
+      { id: "bw", name: "흑백 하이콘", css: "grayscale(1) contrast(1.24) brightness(1.04)" },
+      { id: "vintage", name: "일회용 필름", css: "sepia(0.32) contrast(1.06) brightness(0.98) saturate(0.9)" },
+      { id: "peach", name: "피치 글로우", css: "brightness(1.11) contrast(0.98) saturate(1.15) sepia(0.11) hue-rotate(-8deg)" },
+      { id: "y2k", name: "Y2K 쨍함", css: "contrast(1.18) saturate(1.32) brightness(1.04)" }
+    ];
+
+    const STICKER_PALETTE = [
+      "🎄", "🎅", "☃️", "🦌", "🎁", "❄️", "🔔", "🧦", "🍪", "🕯️", "🌟", "🧣",
+      "✨", "💖", "🎀", "🐰", "🐻", "🐱", "🍓", "🍒", "🍀", "🦋", "👑", "🫶",
+      "⭐", "🫧", "🎵", "😎", "🥳", "💌", "🌸", "🔥", "💫", "🩷", "🩵", "🧸",
+      "✌️", "🍰", "🌈", "🎧", "📸", "🤍"
+    ];
+
+    const PEN_COLORS = [
+      { name: "화이트", hex: "#ffffff" }, { name: "블랙", hex: "#121214" },
+      { name: "핫핑크", hex: "#ff3b6f" }, { name: "형광 라임", hex: "#a3e635" },
+      { name: "스카이", hex: "#38bdf8" }, { name: "레몬", hex: "#facc15" }
+    ];
+
+    function getTodayFormatted() {
+      const d = new Date();
+      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, "0")}.${String(d.getDate()).padStart(2, "0")}`;
+    }
+    function getTimeFormatted() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    const state = {
+      step: "welcome",
+      autoAdvance: false,
+      autoReturnEnabled: true,
+      autoReturnPaused: false,
+      autoReturnSec: 45,
+      autoReturnTimer: null,
+      advanceTimeout: null,
+      layout: "strip",
+      theme: "none",
+      frameColor: "#121214",
+      roundedPhotos: false,
+      highAngle: false,
+      mirror: true,
+      muted: false,
+      timerSec: 3,
+      totalShots: 6,
+      isShooting: false,
+      stream: null,
+      capturedShots: [],
+      selectedIndices: [],
+      filterId: "normal",
+      brightness: 100,
+      contrast: 100,
+      warmth: 0,
+      saturate: 100,
+      grain: false,
+      vignette: false,
+      title: "MOMENT BOOTH",
+      subText: getTodayFormatted(),
+      showQr: true,
+      stickers: [],
+      selectedStickerId: null,
+      doodleMode: false,
+      penColor: "#ff3b6f",
+      penSize: 4,
+      strokes: [],
+      currentStroke: null,
+      reorderFirstIdx: null,
+      timelapsePlaying: true,
+      timelapseTimer: null,
+      timelapseIdx: 0
+    };
+
+    const $ = (id) => document.getElementById(id);
+    function sleep(ms) { return new Promise((r) => setTimeout(r, ms)); }
+    function getRequiredSlots() { return (LAYOUTS.find((l) => l.id === state.layout) || LAYOUTS[0]).slots; }
+    function getSelectedPhotos() {
+      const need = getRequiredSlots();
+      return Array.from({ length: need }, (_, i) => state.selectedIndices[i] !== undefined ? state.capturedShots[state.selectedIndices[i]] : null);
+    }
+    function getCombinedFilterCss() {
+      const p = (FILTERS.find((f) => f.id === state.filterId) || FILTERS[0]).css;
+      const adj = `brightness(${state.brightness}%) contrast(${state.contrast}%) sepia(${state.warmth}%) saturate(${state.saturate}%)`;
+      return p ? `${p} ${adj}` : adj;
+    }
+    function isDarkHex(hex) {
+      const c = (hex || "#121214").replace("#", "");
+      if (c.length !== 6) return true;
+      return (0.299 * parseInt(c.slice(0,2),16) + 0.587 * parseInt(c.slice(2,4),16) + 0.114 * parseInt(c.slice(4,6),16)) / 255 < 0.56;
+    }
+    function getFrameTextColor() {
+      if (state.layout === "receipt" || state.theme === "receipt-paper" || state.layout === "magazine") return "#18181b";
+      if (state.theme === "film" || state.theme === "denim" || state.theme === "sunset") return "#ffffff";
+      if (state.theme === "xmas-pine" || state.theme === "xmas-velvet") return "#fef3c7";
+      if (state.theme === "xmas-snow") return "#1e3a8a";
+      if (state.theme === "xmas-candycane") return "#7f1d1d";
+      if (["metallic", "cherry-stripe", "checker-pink", "aurora"].includes(state.theme)) return "#18181b";
+      return isDarkHex(state.frameColor) ? "#ffffff" : "#18181b";
+    }
+
+    function showToast(msg, type = "default") {
+      const el = document.createElement("div");
+      const cls = type === "error" ? "bg-rose-600 text-white" : type === "success" ? "bg-emerald-600 text-white" : "bg-zinc-950 text-white";
+      el.className = `pointer-events-auto rounded-full px-4 py-2 text-xs font-bold shadow-lg transition-all duration-300 ${cls}`;
+      el.textContent = msg;
+      $("toastContainer").appendChild(el);
+      setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(8px)"; setTimeout(() => el.remove(), 300); }, 2000);
+    }
+
+    let audioCtx = null;
+    function playBeep(freq = 860, dur = 0.08) {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+    function playShutterSound() {
+      if (state.muted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const len = audioCtx.sampleRate * 0.12, buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18));
+        const s = audioCtx.createBufferSource(), g = audioCtx.createGain();
+        s.buffer = buf; g.gain.setValueAtTime(0.25, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+        s.connect(g); g.connect(audioCtx.destination); s.start();
+      } catch (_) {}
+    }
+
+    function scheduleAutoAdvance(targetStep, delay = 280) {
+      if (!state.autoAdvance) return;
+      if (state.advanceTimeout) clearTimeout(state.advanceTimeout);
+      state.advanceTimeout = setTimeout(() => { goToStep(targetStep); }, delay);
+    }
+
+    function generateDemoShots(count = 6) {
+      const styles = [
+        { bg1: "#ffe5ec", bg2: "#ffb3c6", skin: "#ffe0bd", hair: "#3d2c2e", shirt: "#ff4d7d", mood: "wink", label: "01" },
+        { bg1: "#e0f2fe", bg2: "#93c5fd", skin: "#ffe4c4", hair: "#1f2937", shirt: "#2563eb", mood: "peace", label: "02" },
+        { bg1: "#fef9c3", bg2: "#fde047", skin: "#ffdfba", hair: "#5c3a21", shirt: "#ea580c", mood: "heart", label: "03" },
+        { bg1: "#ede9fe", bg2: "#c4b5fd", skin: "#ffe3c8", hair: "#18181b", shirt: "#7c3aed", mood: "smile", label: "04" },
+        { bg1: "#dcfce7", bg2: "#86efac", skin: "#ffe0bd", hair: "#3b2f2f", shirt: "#16a34a", mood: "cool", label: "05" },
+        { bg1: "#f4f4f5", bg2: "#d4d4d8", skin: "#ffe4c4", hair: "#111827", shirt: "#18181b", mood: "cheek", label: "06" }
+      ];
+      return styles.slice(0, count).map((s) => {
+        const c = document.createElement("canvas"); c.width = 800; c.height = 600;
+        const ctx = c.getContext("2d");
+        const g = ctx.createLinearGradient(0, 0, 800, 600);
+        g.addColorStop(0, s.bg1); g.addColorStop(1, s.bg2);
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 800, 600);
+        ctx.fillStyle = "rgba(255,255,255,0.42)";
+        ctx.beginPath(); ctx.arc(170, 120, 110, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(640, 480, 130, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = s.shirt; ctx.beginPath(); ctx.ellipse(400, 620, 220, 185, 0, Math.PI, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = s.skin; ctx.fillRect(365, 392, 70, 75);
+        ctx.fillStyle = s.hair; ctx.beginPath(); ctx.arc(400, 272, 142, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = s.skin; ctx.beginPath(); ctx.ellipse(400, 290, 108, 122, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = s.hair; ctx.beginPath(); ctx.arc(400, 232, 116, Math.PI * 0.95, Math.PI * 2.05); ctx.fill();
+        ctx.fillStyle = "rgba(255,90,130,0.34)";
+        ctx.beginPath(); ctx.ellipse(338, 322, 22, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(462, 322, 22, 12, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#18181b"; ctx.strokeStyle = "#18181b"; ctx.lineWidth = 6; ctx.lineCap = "round";
+        if (s.mood === "wink") {
+          ctx.beginPath(); ctx.arc(356, 290, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(428, 292); ctx.quadraticCurveTo(444, 274, 460, 292); ctx.stroke();
+        } else if (s.mood === "cool") {
+          ctx.fillStyle = "#111"; ctx.beginPath(); ctx.roundRect(322, 270, 68, 36, 12); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(410, 270, 68, 36, 12); ctx.fill(); ctx.fillRect(388, 282, 24, 7);
+        } else {
+          ctx.beginPath(); ctx.arc(356, 290, 9, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(444, 290, 9, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = "#2b1d1e"; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(400, 328, 24, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+        if (s.mood === "peace") { ctx.font = "72px sans-serif"; ctx.fillText("✌️", 525, 360); }
+        if (s.mood === "heart") { ctx.font = "68px sans-serif"; ctx.fillText("💖", 535, 225); }
+        if (s.mood === "wink") { ctx.font = "54px sans-serif"; ctx.fillText("✨", 215, 220); }
+        if (s.mood === "cheek") { ctx.font = "62px sans-serif"; ctx.fillText("🫶", 520, 365); }
+        ctx.fillStyle = "rgba(18,18,20,0.72)"; ctx.beginPath(); ctx.roundRect(26, 26, 94, 36, 18); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.font = "800 18px Inter, sans-serif"; ctx.fillText(`CUT ${s.label}`, 40, 50);
+        return c.toDataURL("image/jpeg", 0.92);
+      });
+    }
+
+    function ensureDemoIfEmpty() {
+      if (!state.capturedShots.length) {
+        state.capturedShots = generateDemoShots(6);
+        const need = getRequiredSlots();
+        state.selectedIndices = Array.from({ length: Math.min(need, 6) }, (_, i) => i);
+      }
+    }
+
+    function syncSelectedIndicesToLayout() {
+      const need = getRequiredSlots();
+      if (state.selectedIndices.length > need) state.selectedIndices = state.selectedIndices.slice(0, need);
+      else if (state.capturedShots.length > 0 && state.selectedIndices.length < need) {
+        for (let i = 0; i < state.capturedShots.length && state.selectedIndices.length < need; i++) {
+          if (!state.selectedIndices.includes(i)) state.selectedIndices.push(i);
+        }
+      }
+    }
+
+    // ---- Camera ----
+    async function startCamera() {
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("NO_MEDIA");
+        if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 960 }, facingMode: "user" }, audio: false });
+        state.stream = stream;
+        $("cameraVideo").srcObject = stream;
+        $("cameraFallback").classList.add("hidden");
+        $("cameraStatusDot").className = "h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse";
+        $("cameraStatusText").textContent = "부스 카메라 준비 완료";
+        $("startCameraBtn").classList.add("hidden");
+        applyCameraEffects();
+      } catch (err) {
+        $("cameraStatusDot").className = "h-2.5 w-2.5 rounded-full bg-rose-500";
+        const isPolicy = err && (err.name === "NotAllowedError" || err.name === "SecurityError" || String(err.message || "").toLowerCase().includes("policy"));
+        $("cameraStatusText").textContent = isPolicy
+          ? "카메라 권한이 제한된 환경 (파일로 직접 실행 또는 업로드 이용)"
+          : "카메라를 찾을 수 없음 — 업로드·데모 이용";
+        showToast(
+          isPolicy
+            ? "공유 링크에서는 카메라 권한이 막혀 있어요. HTML 파일을 내려받아 직접 열어 주세요!"
+            : "카메라를 연결할 수 없어요. 사진 업로드나 데모 6컷을 눌러 주세요",
+          "error"
+        );
+      }
+    }
+
+    function applyCameraEffects() {
+      const v = $("cameraVideo");
+      v.classList.toggle("mirror", state.mirror);
+      v.classList.toggle("high-angle-lens", state.highAngle);
+      v.style.filter = getCombinedFilterCss();
+      $("hudAngleBadge").classList.toggle("hidden", !state.highAngle);
+    }
+
+    function captureFromVideo() {
+      const v = $("cameraVideo");
+      if (!state.stream || !v.videoWidth) { showToast("먼저 카메라를 켜주세요", "error"); return null; }
+      const c = document.createElement("canvas"); c.width = 1200; c.height = 900;
+      const ctx = c.getContext("2d");
+      const vw = v.videoWidth, vh = v.videoHeight, vr = vw / vh, tr = 1200 / 900;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+      if (vr > tr) { sw = vh * tr; sx = (vw - sw) / 2; } else { sh = vw / tr; sy = (vh - sh) / 2; }
+      if (state.mirror) { ctx.translate(1200, 0); ctx.scale(-1, 1); }
+      if (state.highAngle) { ctx.fillStyle = "#111"; ctx.fillRect(0, 0, 1200, 900); ctx.drawImage(v, sx, sy, sw, sh, 28, 28, 1144, 844); }
+      else { ctx.drawImage(v, sx, sy, sw, sh, 0, 0, 1200, 900); }
+      playShutterSound();
+      const f = $("flashOverlay"); f.classList.remove("shutter-flash"); void f.offsetWidth; f.classList.add("shutter-flash");
+      return c.toDataURL("image/jpeg", 0.93);
+    }
+
+    async function runCountdown(sec) {
+      if (sec <= 0) return;
+      const ov = $("countdownOverlay"), num = $("countdownNumber");
+      ov.classList.remove("hidden"); ov.classList.add("flex");
+      for (let i = sec; i >= 1; i--) {
+        num.textContent = String(i);
+        num.classList.remove("countdown-pop"); void num.offsetWidth; num.classList.add("countdown-pop");
+        playBeep(i === 1 ? 1040 : 740, 0.08);
+        await sleep(1000);
+      }
+      ov.classList.add("hidden"); ov.classList.remove("flex");
+    }
+
+    async function shootOne() {
+      if (state.isShooting || !state.stream) { if (!state.stream) showToast("먼저 카메라를 켜주세요"); return; }
+      state.isShooting = true;
+      await runCountdown(state.timerSec);
+      const url = captureFromVideo();
+      if (url) {
+        state.capturedShots.push(url);
+        updateHud();
+        showToast(`${state.capturedShots.length}컷 촬영 완료!`, "success");
+        if (state.capturedShots.length >= state.totalShots) {
+          await sleep(450);
+          goToStep("pick");
+        }
+      }
+      state.isShooting = false;
+    }
+
+    async function shootAutoSequence() {
+      if (state.isShooting || !state.stream) { if (!state.stream) showToast("먼저 카메라를 켜거나 데모 6컷을 눌러 주세요"); return; }
+      state.isShooting = true;
+      state.capturedShots = [];
+      state.selectedIndices = [];
+      const target = state.totalShots;
+      for (let i = 0; i < target; i++) {
+        $("hudShotCounter").textContent = `SHOT ${String(i + 1).padStart(2, "0")} / ${String(target).padStart(2, "0")}`;
+        $("shootProgressBar").style.width = `${Math.round((i / target) * 100)}%`;
+        await runCountdown(i === 0 ? state.timerSec : Math.max(state.timerSec, 2));
+        const url = captureFromVideo();
+        if (url) state.capturedShots.push(url);
+        $("shootProgressBar").style.width = `${Math.round(((i + 1) / target) * 100)}%`;
+        await sleep(300);
+      }
+      updateHud();
+      state.isShooting = false;
+      showToast(`${target}컷 완료! 베스트 컷을 골라주세요`, "success");
+      await sleep(350);
+      goToStep("pick");
+    }
+
+    function updateHud() {
+      const done = state.capturedShots.length;
+      $("hudShotCounter").textContent = `SHOT ${String(done).padStart(2, "0")} / ${String(Math.max(state.totalShots, done)).padStart(2, "0")}`;
+      $("autoShootLabel").textContent = `${state.totalShots}컷 연속 촬영 시작`;
+    }
+
+    // ---- Step 1: Render Fullscreen Layout Cards ----
+    function renderLayoutStep() {
+      const g = $("layoutCardsGrid"); g.innerHTML = "";
+      LAYOUTS.forEach((l) => {
+        const active = state.layout === l.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `group relative flex flex-col items-center justify-between gap-4 rounded-3xl border-2 p-6 text-center transition hover:-translate-y-1 hover:shadow-lg ${
+          active ? "border-[#ff3b6f] bg-pink-50/70 ring-4 ring-pink-100" : "border-zinc-200 bg-white/95 hover:border-zinc-400"
+        }`;
+
+        let mini = "";
+        if (l.id === "strip") mini = `<div class="flex h-24 w-9 flex-col gap-1 rounded-sm bg-zinc-950 p-1"><div class="flex-1 bg-white"></div><div class="flex-1 bg-white"></div><div class="flex-1 bg-white"></div><div class="flex-1 bg-white"></div></div>`;
+        else if (l.id === "grid") mini = `<div class="grid h-24 w-20 grid-cols-2 grid-rows-2 gap-1 rounded-sm bg-zinc-900 p-1"><div class="bg-white"></div><div class="bg-white"></div><div class="bg-white"></div><div class="bg-white"></div></div>`;
+        else if (l.id === "six") mini = `<div class="grid h-24 w-20 grid-cols-2 grid-rows-3 gap-1 rounded-sm bg-zinc-900 p-1"><div class="bg-white"></div><div class="bg-white"></div><div class="bg-white"></div><div class="bg-white"></div><div class="bg-white"></div><div class="bg-white"></div></div>`;
+        else if (l.id === "receipt") mini = `<div class="flex h-24 w-12 flex-col gap-1 rounded-sm border border-dashed border-zinc-400 bg-[#f9f8f4] p-1"><div class="flex-1 bg-zinc-300"></div><div class="flex-1 bg-zinc-300"></div><div class="flex-1 bg-zinc-300"></div><div class="flex-1 bg-zinc-300"></div></div>`;
+        else mini = `<div class="flex h-24 w-20 flex-col gap-1 rounded-sm border border-zinc-300 bg-white p-1"><div class="h-3 border-b border-zinc-900"></div><div class="grid flex-1 grid-cols-2 grid-rows-2 gap-1"><div class="bg-zinc-200"></div><div class="bg-zinc-200"></div><div class="bg-zinc-200"></div><div class="bg-zinc-200"></div></div></div>`;
+
+        btn.innerHTML = `
+          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-extrabold ${active ? "bg-[#ff3b6f] text-white" : "bg-zinc-100 text-zinc-500"}">${l.badge}</span>
+          <div class="flex h-28 items-center justify-center">${mini}</div>
+          <div>
+            <div class="text-base font-black text-zinc-950">${l.name}</div>
+            <div class="mt-0.5 text-xs font-medium text-zinc-500">${l.desc}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          state.layout = l.id;
+          if (l.id === "receipt") state.theme = "receipt-paper";
+          syncSelectedIndicesToLayout();
+          renderLayoutStep();
+          
+        });
+        g.appendChild(btn);
+      });
+    }
+
+    // ---- Step 2: Render Fullscreen Theme & Color Cards ----
+    function renderThemeStep() {
+      const tg = $("step2ThemeGrid"); tg.innerHTML = "";
+      THEMES.forEach((t) => {
+        const active = state.theme === t.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `flex flex-col items-center gap-2.5 rounded-2xl border-2 p-3.5 text-center transition hover:-translate-y-0.5 hover:shadow-md ${
+          active ? "border-[#ff3b6f] bg-pink-50/70 ring-2 ring-pink-200" : "border-zinc-200 bg-white hover:border-zinc-400"
+        }`;
+        btn.innerHTML = `
+          <div class="h-14 w-full rounded-xl border border-black/10 shadow-inner" style="${t.preview}"></div>
+          <div>
+            <div class="text-xs font-black text-zinc-950">${t.name}</div>
+            <div class="text-[10px] font-medium text-zinc-500">${t.desc}</div>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          state.theme = t.id;
+          renderThemeStep();
+          renderPickLivePreview();
+                  });
+        tg.appendChild(btn);
+      });
+
+      const sg = $("step2SolidGrid"); sg.innerHTML = "";
+      SOLID_COLORS.forEach((c) => {
+        const active = state.theme === "none" && state.frameColor.toLowerCase() === c.hex.toLowerCase();
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.title = c.name;
+        btn.className = `flex h-12 flex-col items-center justify-center rounded-xl border-2 transition hover:scale-105 ${
+          active ? "border-[#ff3b6f] scale-105 ring-2 ring-pink-200" : "border-black/10"
+        }`;
+        btn.style.backgroundColor = c.hex;
+        btn.addEventListener("click", () => {
+          state.theme = "none";
+          state.frameColor = c.hex;
+          renderThemeStep();
+          renderPickLivePreview();
+                  });
+        sg.appendChild(btn);
+      });
+    }
+
+    // ---- Step 4: Fullscreen Contact Sheet Picker ----
+    function renderPickLivePreview() {
+      const wrapper = $("pickLiveFrameWrapper");
+      const mount = $("pickLiveFrameMount");
+      if (!wrapper || !mount) return;
+      applyFrameBackgroundCss(wrapper);
+      const tc = getFrameTextColor();
+      const photos = getSelectedPhotos();
+      const fc = getCombinedFilterCss();
+      const isFilm = state.theme === "film" && state.layout !== "receipt" && state.layout !== "magazine";
+      const rCls = state.roundedPhotos ? "rounded-lg" : "rounded-[2px]";
+
+      const renderSlot = (p, i, asp = "aspect-[4/3]") => `
+        <button type="button" data-remove-slot="${i}" class="pick-slot-btn relative ${asp} w-full overflow-hidden ${p ? "bg-zinc-200 cursor-pointer hover:opacity-85" : "bg-white/40 border-2 border-dashed border-black/20"} ${rCls}">
+          ${p ? `<img src="${p}" alt="배치된 컷 ${i + 1}" class="h-full w-full object-cover" style="filter:${fc}" />` : `<div class="flex h-full items-center justify-center text-xs font-black opacity-50" style="color:${tc}">0${i + 1}</div>`}
+        </button>
+      `;
+
+      let html = "";
+      if (state.layout === "receipt") {
+        wrapper.style.width = "244px"; wrapper.style.padding = "14px 12px 16px 12px";
+        html = `
+          <div class="mb-2 border-b border-dashed border-zinc-400 pb-1.5 text-center font-mono text-zinc-900">
+            <div class="text-xs font-black tracking-[0.14em]">${state.title || "MOMENT RECEIPT"}</div>
+            <div class="mt-0.5 text-[8px] text-zinc-600">${state.subText}</div>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">${photos.map((p,i)=>renderSlot(p,i,"aspect-[16/10]")).join("")}</div>
+          <div class="mt-2 border-t border-dashed border-zinc-400 pt-1.5 flex justify-between font-mono text-[8px] font-bold text-zinc-800"><span>TOTAL</span><span>₩4,000</span></div>
+        `;
+      } else if (state.layout === "magazine") {
+        wrapper.style.width = "296px"; wrapper.style.padding = "12px 12px 14px 12px";
+        html = `
+          <div class="mb-1.5 border-b-2 border-zinc-950 pb-1 text-zinc-950 flex items-end justify-between">
+            <span class="font-serif text-2xl font-black leading-none">${(state.title||"MOMENT").split(" ")[0]}</span>
+            <span class="text-[8px] font-bold">ISSUE NO.26</span>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">${photos.map((p,i)=>renderSlot(p,i)).join("")}</div>
+          <div class="mt-1.5 text-[8px] font-extrabold text-zinc-800">★ BEST MOMENT</div>
+        `;
+      } else {
+        const cols = state.layout === "strip" ? "grid-cols-1" : "grid-cols-2";
+        wrapper.style.width = state.layout === "strip" ? (isFilm ? "228px" : "200px") : (isFilm ? "324px" : "296px");
+        wrapper.style.padding = isFilm ? "12px 22px 14px 22px" : "12px 12px 14px 12px";
+        const hc = state.layout === "strip" ? 12 : 9;
+        const filmHtml = isFilm ? `<div class="pointer-events-none absolute -left-4 bottom-0 top-0 flex flex-col justify-around py-2">${Array.from({length:hc}).map(()=>`<span class="block h-2.5 w-2 rounded-[2px] bg-white/85"></span>`).join("")}</div><div class="pointer-events-none absolute -right-4 bottom-0 top-0 flex flex-col justify-around py-2">${Array.from({length:hc}).map(()=>`<span class="block h-2.5 w-2 rounded-[2px] bg-white/85"></span>`).join("")}</div>` : "";
+        html = `
+          <div class="relative">${filmHtml}
+            <div class="grid ${cols} gap-1.5">${photos.map((p,i)=>renderSlot(p,i)).join("")}</div>
+            <div class="mt-2.5 text-center text-[10px] font-black tracking-[0.14em]" style="color:${tc}">${state.title || "MOMENT BOOTH"}</div>
+          </div>
+        `;
+      }
+      mount.innerHTML = html;
+
+      mount.querySelectorAll(".pick-slot-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.removeSlot);
+          if (state.selectedIndices[i] !== undefined) {
+            state.selectedIndices.splice(i, 1);
+            renderPickStep();
+          }
+        });
+      });
+    }
+
+    function renderPickStep() {
+      const need = getRequiredSlots();
+      $("pickSubtitleText").textContent = `${need}장을 고른 뒤 아래 '완료 · 꾸미기' 버튼을 눌러주세요`;
+      $("selectedCountPill").textContent = `${state.selectedIndices.length} / ${need} 선택됨`;
+      const pickNext = $("pickNextBtn");
+      if (pickNext) {
+        const done = state.selectedIndices.length >= need;
+        pickNext.className = done
+          ? "inline-flex items-center gap-2 rounded-full bg-[#ff3b6f] px-8 py-4 text-sm font-black text-white shadow-lg transition hover:bg-[#e2285a] sm:text-base"
+          : "inline-flex items-center gap-2 rounded-full bg-zinc-950 px-8 py-4 text-sm font-black text-white shadow-md transition hover:bg-zinc-800 sm:text-base";
+      }
+      const g = $("contactSheetGrid"); g.innerHTML = "";
+      const filterCss = getCombinedFilterCss();
+
+      if (!state.capturedShots.length) {
+        g.innerHTML = `<div class="col-span-full flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-zinc-300 bg-white/80 py-14 text-center">
+          <p class="text-base font-extrabold text-zinc-700">아직 촬영된 사진이 없어요</p>
+          <p class="mt-1 text-xs text-zinc-500">위 버튼으로 데모 6컷을 채우거나 사진을 추가해 보세요</p>
+        </div>`;
+        renderThemeStep();
+        renderPickLivePreview();
+        return;
+      }
+
+      state.capturedShots.forEach((src, idx) => {
+        const pos = state.selectedIndices.indexOf(idx);
+        const picked = pos !== -1;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `group relative aspect-[4/3] overflow-hidden rounded-3xl border-4 transition hover:scale-[1.01] ${
+          picked ? "border-[#ff3b6f] shadow-xl ring-4 ring-pink-200" : "border-white shadow-md opacity-80 hover:opacity-100"
+        }`;
+        btn.innerHTML = `
+          <img src="${src}" alt="촬영본 ${idx + 1}" class="h-full w-full object-cover" style="filter:${filterCss}" />
+          <span class="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-sm font-black shadow-lg ${picked ? "bg-[#ff3b6f] text-white" : "bg-black/55 text-white"}">${picked ? pos + 1 : "＋"}</span>
+          <span class="absolute bottom-2.5 left-3 rounded-full bg-black/55 px-2.5 py-0.5 text-[11px] font-bold text-white">CUT 0${idx + 1}</span>
+        `;
+        btn.addEventListener("click", () => {
+          if (picked) {
+            state.selectedIndices = state.selectedIndices.filter((i) => i !== idx);
+          } else if (state.selectedIndices.length < need) {
+            state.selectedIndices.push(idx);
+            if (state.selectedIndices.length === need) {
+              renderPickStep();
+              showToast(`${need}컷 선택 완료! 아래 '완료 · 보정·스티커 꾸미기' 버튼을 눌러주세요`, "success");
+            }
+          } else {
+            showToast(`최대 ${need}장까지 선택할 수 있어요`);
+          }
+          renderPickStep();
+        });
+        g.appendChild(btn);
+      });
+      renderThemeStep();
+      renderPickLivePreview();
+    }
+
+    // ---- Theme Background & Preview ----
+    function applyFrameBackgroundCss(el) {
+      el.style.background = ""; el.style.backgroundColor = ""; el.style.backgroundImage = ""; el.style.backgroundSize = "";
+      if (state.layout === "receipt" || state.theme === "receipt-paper") el.style.backgroundColor = "#f9f8f4";
+      else if (state.layout === "magazine") el.style.backgroundColor = "#ffffff";
+      else if (state.theme === "film") el.style.backgroundColor = "#111111";
+      else if (state.theme === "metallic") el.style.background = "linear-gradient(140deg,#f3f4f6 0%,#9ca3af 42%,#e5e7eb 68%,#6b7280 100%)";
+      else if (state.theme === "cherry-stripe") el.style.backgroundImage = "repeating-linear-gradient(90deg,#fff1f2 0px,#fff1f2 16px,#fecdd3 16px,#fecdd3 32px)";
+      else if (state.theme === "denim") el.style.background = "linear-gradient(160deg,#172554 0%,#1d4ed8 55%,#3b82f6 100%)";
+      else if (state.theme === "checker-pink") { el.style.backgroundImage = "repeating-conic-gradient(#ffb3cb 0% 25%,#fff6f9 0% 50%)"; el.style.backgroundSize = "22px 22px"; }
+      else if (state.theme === "aurora") el.style.background = "linear-gradient(155deg,#a8dadc 0%,#cdb4db 50%,#ffc8dd 100%)";
+      else if (state.theme === "sunset") el.style.background = "linear-gradient(160deg,#ff7b9c 0%,#ffbe0b 55%,#fb5607 100%)";
+      else if (state.theme === "xmas-snow") { el.style.background = "linear-gradient(165deg,#eef6ff 0%,#dbeafe 55%,#f8fafc 100%)"; }
+      else if (state.theme === "xmas-candycane") { el.style.background = "repeating-linear-gradient(-45deg,#b91c1c 0px,#b91c1c 10px,#fef2f2 10px,#fef2f2 20px,#166534 20px,#166534 26px,#fef2f2 26px,#fef2f2 36px)"; }
+      else if (state.theme === "xmas-pine") { el.style.background = "linear-gradient(160deg,#0b3b2c 0%,#14532d 60%,#0f3d2e 100%)"; }
+      else if (state.theme === "xmas-velvet") { el.style.background = "linear-gradient(160deg,#6b1111 0%,#991b1b 55%,#7f1d1d 100%)"; }
+      else el.style.backgroundColor = state.frameColor;
+    }
+
+    function drawMiniQr(canvas, fg, bg) {
+      const ctx = canvas.getContext("2d"), s = canvas.width, st = s / 9;
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, s, s);
+      const dc = (r, c) => {
+        ctx.fillStyle = fg; ctx.fillRect(c*st, r*st, st*3, st*3);
+        ctx.fillStyle = bg; ctx.fillRect((c+0.6)*st, (r+0.6)*st, st*1.8, st*1.8);
+        ctx.fillStyle = fg; ctx.fillRect((c+1)*st, (r+1)*st, st, st);
+      };
+      dc(0,0); dc(0,6); dc(6,0);
+      ctx.fillStyle = fg;
+      [[4,4],[4,2],[2,4],[5,5],[6,4],[4,6],[6,6],[7,5],[5,7],[7,7],[8,4],[4,8],[8,8],[6,1],[1,6]].forEach(([r,c]) => ctx.fillRect(c*st, r*st, st*0.9, st*0.9));
+    }
+    function drawBarcode(canvas, fg) {
+      const ctx = canvas.getContext("2d"); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = fg;
+      let x = 2; [3,1,2,4,1,2,1,3,2,1,4,2,1,2,3,1,2,1,3,2,4,1,2,1,3,2,1,2,3,1,2].forEach((w, i) => { if (i % 2 === 0) ctx.fillRect(x, 0, w*1.5, canvas.height); x += w*1.5 + 1.5; });
+    }
+
+    function renderPreview() {
+      const wrapper = $("previewFrameWrapper"), mount = $("previewContentMount");
+      applyFrameBackgroundCss(wrapper);
+      const textColor = getFrameTextColor(), photos = getSelectedPhotos(), filterCss = getCombinedFilterCss();
+      const isFilm = state.theme === "film" && state.layout !== "receipt" && state.layout !== "magazine";
+      const rCls = state.roundedPhotos ? "rounded-lg" : "rounded-[2px]";
+
+      const cell = (p, i, asp = "aspect-[4/3]") => `
+        <div class="relative ${asp} w-full overflow-hidden bg-zinc-200 ${rCls}">
+          ${p ? `<img src="${p}" alt="컷 ${i+1}" class="h-full w-full object-cover" style="filter:${filterCss}" />` : `<div class="flex h-full items-center justify-center text-xs font-bold text-zinc-400">0${i+1}</div>`}
+          ${state.grain ? `<div class="grain-overlay pointer-events-none absolute inset-0"></div>` : ""}
+          ${state.vignette ? `<div class="vignette-overlay pointer-events-none absolute inset-0"></div>` : ""}
+        </div>`;
+
+      let html = "";
+      if (state.layout === "receipt") {
+        wrapper.style.width = "256px"; wrapper.style.padding = "16px 14px 18px 14px";
+        html = `
+          <div class="mb-2 border-b border-dashed border-zinc-400 pb-2 text-center font-mono text-zinc-900">
+            <div class="text-sm font-black tracking-[0.14em]">${state.title || "MOMENT RECEIPT"}</div>
+            <div class="mt-0.5 text-[9px] text-zinc-600">${state.subText} ${getTimeFormatted()}</div>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">${photos.map((p,i)=>cell(p,i,"aspect-[16/10]")).join("")}</div>
+          <div class="mt-2.5 border-t border-dashed border-zinc-400 pt-2 font-mono text-[9px] text-zinc-800">
+            <div class="flex justify-between font-bold"><span>TOTAL</span><span>₩4,000</span></div>
+            <canvas id="previewBarcode" width="180" height="24" class="mx-auto mt-1.5 h-5 w-40"></canvas>
+          </div>`;
+      } else if (state.layout === "magazine") {
+        wrapper.style.width = "320px"; wrapper.style.padding = "14px 14px 16px 14px";
+        html = `
+          <div class="mb-2 border-b-2 border-zinc-950 pb-1 text-zinc-950">
+            <div class="flex items-end justify-between"><span class="font-serif text-3xl font-black leading-none">${(state.title||"MOMENT").split(" ")[0]}</span><span class="text-[9px] font-bold">ISSUE NO.26</span></div>
+            <div class="mt-0.5 flex justify-between text-[8px] font-bold text-zinc-500"><span>SPECIAL EDITION</span><span>${state.subText}</span></div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">${photos.map((p,i)=>cell(p,i)).join("")}</div>
+          <div class="mt-2 flex items-center justify-between"><span class="text-[9px] font-extrabold">★ BEST MOMENT</span>${state.showQr ? `<canvas id="miniQrCanvas" width="44" height="44" class="h-8 w-8 border border-zinc-200"></canvas>` : ""}</div>`;
+      } else {
+        const cols = state.layout === "strip" ? "grid-cols-1" : "grid-cols-2";
+        wrapper.style.width = state.layout === "strip" ? (isFilm ? "246px" : "216px") : (isFilm ? "356px" : "324px");
+        wrapper.style.padding = isFilm ? "12px 24px 16px 24px" : "12px 12px 16px 12px";
+        const hc = state.layout === "strip" ? 14 : 10;
+        const filmHtml = isFilm ? `<div class="pointer-events-none absolute -left-4 bottom-0 top-0 flex flex-col justify-around py-2">${Array.from({length:hc}).map(()=>`<span class="block h-3 w-2 rounded-[2px] bg-white/85"></span>`).join("")}</div><div class="pointer-events-none absolute -right-4 bottom-0 top-0 flex flex-col justify-around py-2">${Array.from({length:hc}).map(()=>`<span class="block h-3 w-2 rounded-[2px] bg-white/85"></span>`).join("")}</div>` : "";
+        html = `<div class="relative">${filmHtml}<div class="grid ${cols} gap-2">${photos.map((p,i)=>cell(p,i)).join("")}</div>
+          <div class="mt-3 flex items-center justify-between gap-2" style="color:${textColor}">
+            <div class="min-w-0"><div class="truncate text-xs font-black tracking-[0.14em]">${state.title||"MOMENT BOOTH"}</div><div class="truncate text-[9px] opacity-75">${state.subText}</div></div>
+            ${state.showQr ? `<div class="shrink-0 rounded-sm p-0.5" style="background:${textColor==="#ffffff"?"#fff":"#18181b"}"><canvas id="miniQrCanvas" width="44" height="44" class="h-8 w-8"></canvas></div>` : ""}
+          </div></div>`;
+      }
+      mount.innerHTML = html;
+      const qrEl = $("miniQrCanvas"); if (qrEl) drawMiniQr(qrEl, textColor === "#ffffff" ? "#18181b" : "#fff", textColor === "#ffffff" ? "#fff" : "#18181b");
+      const bcEl = $("previewBarcode"); if (bcEl) drawBarcode(bcEl, "#18181b");
+      syncDoodleCanvasSize(); renderDoodleStrokes(); renderStickers(); renderReorderGrid();
+    }
+
+    function syncDoodleCanvasSize() {
+      const w = $("previewFrameWrapper"), c = $("doodleCanvas");
+      c.width = w.offsetWidth || 240; c.height = w.offsetHeight || 600;
+    }
+    function renderDoodleStrokes() {
+      const c = $("doodleCanvas"), ctx = c.getContext("2d"); ctx.clearRect(0, 0, c.width, c.height);
+      const draw = (s) => {
+        if (!s.points.length) return;
+        ctx.save(); ctx.strokeStyle = s.color; ctx.lineWidth = s.size; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.beginPath();
+        s.points.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x*c.width, p.y*c.height); else ctx.lineTo(p.x*c.width, p.y*c.height); });
+        ctx.stroke(); ctx.restore();
+      };
+      state.strokes.forEach(draw); if (state.currentStroke) draw(state.currentStroke);
+    }
+    function setupDoodleEvents() {
+      const c = $("doodleCanvas");
+      c.addEventListener("pointerdown", (e) => {
+        if (!state.doodleMode) return; e.preventDefault();
+        const r = c.getBoundingClientRect();
+        state.currentStroke = { color: state.penColor, size: state.penSize, points: [{ x: (e.clientX-r.left)/r.width, y: (e.clientY-r.top)/r.height }] };
+        c.setPointerCapture(e.pointerId); renderDoodleStrokes();
+      });
+      c.addEventListener("pointermove", (e) => {
+        if (!state.doodleMode || !state.currentStroke) return;
+        const r = c.getBoundingClientRect();
+        state.currentStroke.points.push({ x: Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), y: Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)) });
+        renderDoodleStrokes();
+      });
+      const done = () => { if (state.currentStroke) { state.strokes.push(state.currentStroke); state.currentStroke = null; renderDoodleStrokes(); } };
+      c.addEventListener("pointerup", done); c.addEventListener("pointercancel", done);
+    }
+
+    function renderStickers() {
+      const layer = $("stickerLayer"); layer.innerHTML = "";
+      layer.style.pointerEvents = state.doodleMode ? "none" : "auto";
+      $("doodleCanvas").style.pointerEvents = state.doodleMode ? "auto" : "none";
+      $("canvasModeBadge").textContent = state.doodleMode ? "✏️ 손그림 펜 그리기 모드" : "스티커 이동 모드";
+      state.stickers.forEach((stk) => {
+        const el = document.createElement("div");
+        el.className = `sticker-item ${stk.id === state.selectedStickerId ? "selected" : ""}`;
+        el.textContent = stk.emoji; el.style.left = `${stk.x*100}%`; el.style.top = `${stk.y*100}%`;
+        el.style.fontSize = `${stk.size}px`; el.style.transform = `translate(-50%,-50%) rotate(${stk.rot}deg)`;
+        el.addEventListener("pointerdown", (e) => {
+          if (state.doodleMode) return; e.stopPropagation(); state.selectedStickerId = stk.id;
+          const r = layer.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, ox = stk.x, oy = stk.y;
+          const mv = (m) => { stk.x = Math.max(0.05,Math.min(0.95,ox+(m.clientX-sx)/r.width)); stk.y = Math.max(0.05,Math.min(0.95,oy+(m.clientY-sy)/r.height)); el.style.left = `${stk.x*100}%`; el.style.top = `${stk.y*100}%`; };
+          const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); renderStickers(); };
+          window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
+        });
+        layer.appendChild(el);
+      });
+      const bar = $("stickerEditBar"), act = state.stickers.find((s) => s.id === state.selectedStickerId);
+      if (act && !state.doodleMode) { bar.classList.remove("hidden"); bar.classList.add("flex"); $("selectedStickerLabel").textContent = `${act.emoji} 선택됨`; }
+      else { bar.classList.add("hidden"); bar.classList.remove("flex"); }
+    }
+    $("stickerLayer").addEventListener("pointerdown", () => { if (state.selectedStickerId) { state.selectedStickerId = null; renderStickers(); } });
+
+    function renderFilters() {
+      const cs = $("captureFilterList"); cs.innerHTML = "";
+      FILTERS.forEach((f) => {
+        const act = state.filterId === f.id, b = document.createElement("button"); b.type = "button";
+        b.className = `shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${act ? "border-zinc-950 bg-zinc-950 text-white" : "border-zinc-200 bg-white text-zinc-700"}`;
+        b.textContent = f.name;
+        b.addEventListener("click", () => { state.filterId = f.id; applyCameraEffects(); renderFilters(); renderPreview(); });
+        cs.appendChild(b);
+      });
+      const cg = $("customizeFilterGrid"); cg.innerHTML = ""; const sample = state.capturedShots[0];
+      FILTERS.forEach((f) => {
+        const act = state.filterId === f.id, b = document.createElement("button"); b.type = "button";
+        b.className = `overflow-hidden rounded-xl border-2 p-1 text-left transition ${act ? "border-[#ff3b6f] bg-pink-50" : "border-zinc-200 bg-white"}`;
+        b.innerHTML = `<div class="mb-1 aspect-[4/3] w-full overflow-hidden rounded-lg bg-gradient-to-br from-pink-200 to-sky-200">${sample ? `<img src="${sample}" class="h-full w-full object-cover" style="filter:${f.css}" />` : ""}</div><div class="px-1 text-[10px] font-bold">${f.name}</div>`;
+        b.addEventListener("click", () => { state.filterId = f.id; applyCameraEffects(); renderFilters(); renderPreview(); });
+        cg.appendChild(b);
+      });
+    }
+
+    function renderStickerAndPenPickers() {
+      const sg = $("stickerPickerGrid"); sg.innerHTML = "";
+      STICKER_PALETTE.forEach((emoji) => {
+        const b = document.createElement("button"); b.type = "button";
+        b.className = "flex aspect-square items-center justify-center rounded-xl border border-zinc-200 bg-white text-2xl transition hover:scale-110 hover:bg-pink-50";
+        b.textContent = emoji;
+        b.addEventListener("click", () => {
+          state.doodleMode = false; syncDoodleToggleUi();
+          const id = "stk_" + Date.now() + "_" + Math.floor(Math.random()*999);
+          state.stickers.push({ id, emoji, x: 0.5+(Math.random()-0.5)*0.24, y: 0.45+(Math.random()-0.5)*0.24, size: 36, rot: Math.round((Math.random()-0.5)*18) });
+          state.selectedStickerId = id; renderStickers();
+        });
+        sg.appendChild(b);
+      });
+      const pg = $("penColorGrid"); pg.innerHTML = "";
+      PEN_COLORS.forEach((c) => {
+        const b = document.createElement("button"); b.type = "button"; b.title = c.name;
+        b.className = `h-9 w-9 rounded-full border-2 transition ${state.penColor===c.hex?"border-[#ff3b6f] scale-110 ring-2 ring-pink-200":"border-zinc-300"}`;
+        b.style.backgroundColor = c.hex;
+        b.addEventListener("click", () => { state.penColor = c.hex; renderStickerAndPenPickers(); });
+        pg.appendChild(b);
+      });
+    }
+    function syncDoodleToggleUi() {
+      $("doodleModeToggleBtn").classList.toggle("bg-[#ff3b6f]", state.doodleMode);
+      $("doodleModeToggleBtn").classList.toggle("bg-zinc-300", !state.doodleMode);
+      $("doodleModeDot").classList.toggle("translate-x-6", state.doodleMode);
+      $("doodleModeDot").classList.toggle("translate-x-1", !state.doodleMode);
+    }
+
+    function renderReorderGrid() {
+      const g = $("reorderGrid"); g.innerHTML = "";
+      getSelectedPhotos().forEach((src, i) => {
+        const b = document.createElement("button"); b.type = "button";
+        const sel = state.reorderFirstIdx === i;
+        b.className = `relative aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${sel?"border-[#ff3b6f] ring-2 ring-pink-200 scale-105":"border-zinc-200 bg-zinc-100"}`;
+        if (src) b.innerHTML = `<img src="${src}" class="h-full w-full object-cover" />`;
+        const tag = document.createElement("span"); tag.className = "absolute left-1 top-1 rounded bg-black/60 px-1 text-[9px] font-bold text-white"; tag.textContent = String(i+1); b.appendChild(tag);
+        b.addEventListener("click", () => {
+          if (state.reorderFirstIdx === null) { state.reorderFirstIdx = i; $("reorderHint").textContent = `${i+1}번 선택됨 — 바꿀 컷을 누르세요.`; }
+          else if (state.reorderFirstIdx === i) { state.reorderFirstIdx = null; $("reorderHint").textContent = "자리를 바꿀 첫 번째 컷을 선택하세요."; }
+          else { const a = state.reorderFirstIdx; [state.selectedIndices[a], state.selectedIndices[i]] = [state.selectedIndices[i], state.selectedIndices[a]]; state.reorderFirstIdx = null; $("reorderHint").textContent = `${a+1}번 ↔ ${i+1}번 교체 완료!`; }
+          renderPreview();
+        });
+        g.appendChild(b);
+      });
+    }
+
+    // ---- Export & Timelapse ----
+    function loadImage(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; }); }
+    function drawCoverImg(ctx, img, x, y, w, h, r) {
+      ctx.save(); ctx.beginPath(); if (r > 0) ctx.roundRect(x, y, w, h, r); else ctx.rect(x, y, w, h); ctx.clip();
+      const ir = img.width/img.height, tr = w/h; let sx=0, sy=0, sw=img.width, sh=img.height;
+      if (ir > tr) { sw = img.height*tr; sx = (img.width-sw)/2; } else { sh = img.width/tr; sy = (img.height-sh)/2; }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+      if (state.grain) { ctx.fillStyle = "rgba(255,255,255,0.06)"; for (let i=0;i<600;i++) ctx.fillRect(x+Math.random()*w, y+Math.random()*h, 2, 2); }
+      if (state.vignette) { const vg = ctx.createRadialGradient(x+w/2,y+h/2,w*0.25,x+w/2,y+h/2,w*0.72); vg.addColorStop(0,"rgba(0,0,0,0)"); vg.addColorStop(1,"rgba(0,0,0,0.42)"); ctx.fillStyle = vg; ctx.fillRect(x,y,w,h); }
+      ctx.restore();
+    }
+    function drawBgOnCanvas(ctx, w, h) {
+      if (state.layout === "receipt" || state.theme === "receipt-paper") { ctx.fillStyle = "#f9f8f4"; ctx.fillRect(0,0,w,h); }
+      else if (state.layout === "magazine") { ctx.fillStyle = "#fff"; ctx.fillRect(0,0,w,h); }
+      else if (state.theme === "film") { ctx.fillStyle = "#111"; ctx.fillRect(0,0,w,h); }
+      else if (state.theme === "metallic") { const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#f3f4f6"); g.addColorStop(0.42,"#9ca3af"); g.addColorStop(0.68,"#e5e7eb"); g.addColorStop(1,"#6b7280"); ctx.fillStyle=g; ctx.fillRect(0,0,w,h); }
+      else if (state.theme === "cherry-stripe") { const sw = Math.round(w/14); for (let x=0;x<w;x+=sw){ ctx.fillStyle=(Math.floor(x/sw)%2===0)?"#fff1f2":"#fecdd3"; ctx.fillRect(x,0,sw,h);} }
+      else if (state.theme === "denim") { const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#172554"); g.addColorStop(0.55,"#1d4ed8"); g.addColorStop(1,"#3b82f6"); ctx.fillStyle=g; ctx.fillRect(0,0,w,h); }
+      else if (state.theme === "checker-pink") { const c = Math.round(w/14); for (let y=0;y<h;y+=c) for (let x=0;x<w;x+=c){ ctx.fillStyle=((x/c+y/c)%2===0)?"#ffb3cb":"#fff6f9"; ctx.fillRect(x,y,c,c);} }
+      else if (state.theme === "aurora") { const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#a8dadc"); g.addColorStop(0.5,"#cdb4db"); g.addColorStop(1,"#ffc8dd"); ctx.fillStyle=g; ctx.fillRect(0,0,w,h); }
+      else if (state.theme === "sunset") { const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#ff7b9c"); g.addColorStop(0.55,"#ffbe0b"); g.addColorStop(1,"#fb5607"); ctx.fillStyle=g; ctx.fillRect(0,0,w,h); }
+      else if (state.theme === "xmas-snow") {
+        const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#eef6ff"); g.addColorStop(0.55,"#dbeafe"); g.addColorStop(1,"#f8fafc");
+        ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        for (let i=0;i<55;i++) { const fx=(i*73)%w, fy=(i*137)%h, r=4+(i%5)*2.5; ctx.beginPath(); ctx.arc(fx,fy,r,0,Math.PI*2); ctx.fill(); }
+      }
+      else if (state.theme === "xmas-candycane") {
+        ctx.fillStyle = "#fef2f2"; ctx.fillRect(0,0,w,h);
+        ctx.save();
+        ctx.translate(-h, 0);
+        const step = Math.round(w / 10);
+        for (let x = -h; x < w + h*2; x += step) {
+          ctx.fillStyle = "#b91c1c";
+          ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x+step*0.28,0); ctx.lineTo(x+step*0.28+h,h); ctx.lineTo(x+h,h); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = "#166534";
+          ctx.beginPath(); ctx.moveTo(x+step*0.56,0); ctx.lineTo(x+step*0.72,0); ctx.lineTo(x+step*0.72+h,h); ctx.lineTo(x+step*0.56+h,h); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+        const pad = Math.round(w * 0.045);
+        ctx.fillStyle = "rgba(254, 242, 242, 0.92)";
+        ctx.fillRect(pad, pad, w - pad*2, h - pad*2);
+      }
+      else if (state.theme === "xmas-pine") {
+        const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#0b3b2c"); g.addColorStop(0.6,"#14532d"); g.addColorStop(1,"#0f3d2e");
+        ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+        const pad = Math.round(w * 0.032);
+        ctx.strokeStyle = "rgba(234,179,8,0.65)"; ctx.lineWidth = Math.max(2, Math.round(w * 0.006));
+        ctx.strokeRect(pad, pad, w - pad*2, h - pad*2);
+        ctx.fillStyle = "rgba(254,240,138,0.75)";
+        for (let i=0;i<36;i++) { const fx=(i*97)%w, fy=(i*163)%h, r=2+(i%3)*2; ctx.beginPath(); ctx.arc(fx,fy,r,0,Math.PI*2); ctx.fill(); }
+      }
+      else if (state.theme === "xmas-velvet") {
+        const g = ctx.createLinearGradient(0,0,w,h); g.addColorStop(0,"#6b1111"); g.addColorStop(0.55,"#991b1b"); g.addColorStop(1,"#7f1d1d");
+        ctx.fillStyle = g; ctx.fillRect(0,0,w,h);
+        const pad = Math.round(w * 0.032);
+        ctx.strokeStyle = "rgba(253,230,138,0.6)"; ctx.lineWidth = Math.max(2, Math.round(w * 0.006));
+        ctx.strokeRect(pad, pad, w - pad*2, h - pad*2);
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        for (let i=0;i<40;i++) { const fx=(i*89)%w, fy=(i*151)%h, r=2+(i%4)*1.8; ctx.beginPath(); ctx.arc(fx,fy,r,0,Math.PI*2); ctx.fill(); }
+      }
+      else { ctx.fillStyle = state.frameColor; ctx.fillRect(0,0,w,h); }
+    }
+
+    async function renderFinalCanvas(twin = false) {
+      ensureDemoIfEmpty();
+      const sc = 3.5;
+      const isFilm = state.theme === "film" && state.layout !== "receipt" && state.layout !== "magazine";
+      const bw = state.layout === "receipt" ? 268 : state.layout === "magazine" ? 332 : state.layout === "strip" ? (isFilm ? 268 : 240) : (isFilm ? 370 : 336);
+      const rows = (state.layout === "strip" || state.layout === "receipt") ? 4 : state.layout === "six" ? 3 : 2;
+      const cols = (state.layout === "strip" || state.layout === "receipt") ? 1 : 2;
+      const px = state.layout === "receipt" ? 16 : isFilm ? 26 : 14;
+      const pt = state.layout === "receipt" ? 64 : state.layout === "magazine" ? 64 : 14;
+      const gap = 8, cellW = (bw - px*2 - gap*(cols-1))/cols, cellH = state.layout === "receipt" ? cellW*(10/16) : cellW*0.75;
+      const fh = state.layout === "receipt" ? 84 : 56, bh = Math.ceil(pt + rows*cellH + (rows-1)*gap + fh);
+      const single = document.createElement("canvas"); single.width = Math.round(bw*sc); single.height = Math.round(bh*sc);
+      const ctx = single.getContext("2d"), cw = single.width, ch = single.height;
+      drawBgOnCanvas(ctx, cw, ch);
+      const tc = getFrameTextColor(), photos = getSelectedPhotos(), fc = getCombinedFilterCss(), rad = state.roundedPhotos ? 8*sc : 2*sc;
+      if (isFilm) {
+        const hc = state.layout === "strip" ? 14 : 10; ctx.fillStyle = "rgba(255,255,255,0.86)";
+        for (let i=0;i<hc;i++) { const hy = (ch/hc)*i + (ch/hc - 12*sc)/2; ctx.beginPath(); ctx.roundRect(7*sc,hy,8*sc,12*sc,2*sc); ctx.fill(); ctx.beginPath(); ctx.roundRect(cw-15*sc,hy,8*sc,12*sc,2*sc); ctx.fill(); }
+      }
+      if (state.layout === "receipt") {
+        ctx.fillStyle="#18181b"; ctx.textAlign="center"; ctx.font=`900 ${14*sc}px monospace`; ctx.fillText(state.title||"MOMENT RECEIPT",cw/2,28*sc);
+        ctx.font=`500 ${9*sc}px monospace`; ctx.fillStyle="#52525b"; ctx.fillText(`${state.subText} ${getTimeFormatted()}`,cw/2,44*sc);
+      } else if (state.layout === "magazine") {
+        ctx.fillStyle="#18181b"; ctx.textAlign="left"; ctx.font=`900 ${30*sc}px Georgia,serif`; ctx.fillText((state.title||"MOMENT").split(" ")[0],px*sc,38*sc);
+        ctx.textAlign="right"; ctx.font=`700 ${9*sc}px Inter,sans-serif`; ctx.fillText("ISSUE NO.26",cw-px*sc,34*sc);
+        ctx.fillStyle="#18181b"; ctx.fillRect(px*sc,56*sc,cw-px*2*sc,2*sc);
+      }
+      for (let i=0;i<photos.length;i++) {
+        const r = Math.floor(i/cols), c = i%cols, x = (px+c*(cellW+gap))*sc, y = (pt+r*(cellH+gap))*sc;
+        if (photos[i]) { try { const img = await loadImage(photos[i]); ctx.save(); ctx.filter = fc; drawCoverImg(ctx,img,x,y,cellW*sc,cellH*sc,rad); ctx.restore(); } catch(_){} }
+        else { ctx.fillStyle="#e4e4e7"; ctx.fillRect(x,y,cellW*sc,cellH*sc); }
+      }
+      const by = (pt + rows*cellH + (rows-1)*gap)*sc;
+      if (state.layout === "receipt") {
+        ctx.fillStyle="#18181b"; ctx.font=`700 ${9*sc}px monospace`; ctx.textAlign="left"; ctx.fillText("TOTAL",px*sc,by+24*sc); ctx.textAlign="right"; ctx.fillText("₩4,000",cw-px*sc,by+24*sc);
+        const bc = document.createElement("canvas"); bc.width=200; bc.height=30; drawBarcode(bc,"#18181b"); ctx.drawImage(bc,(cw-160*sc)/2,by+34*sc,160*sc,24*sc);
+      } else {
+        ctx.textAlign="left"; ctx.textBaseline="top"; ctx.fillStyle=tc; ctx.font=`900 ${12*sc}px Inter,sans-serif`; ctx.fillText(state.title||"MOMENT BOOTH",px*sc,by+14*sc);
+        ctx.globalAlpha=0.78; ctx.font=`500 ${9*sc}px Inter,sans-serif`; ctx.fillText(state.subText||"",px*sc,by+30*sc); ctx.globalAlpha=1;
+        if (state.showQr) { const q = document.createElement("canvas"); q.width=64; q.height=64; drawMiniQr(q,tc==="#ffffff"?"#18181b":"#fff",tc==="#ffffff"?"#fff":"#18181b"); ctx.drawImage(q,cw-px*sc-32*sc,by+10*sc,32*sc,32*sc); }
+      }
+      state.strokes.forEach((s) => { if(!s.points.length)return; ctx.save(); ctx.strokeStyle=s.color; ctx.lineWidth=s.size*sc; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.beginPath(); s.points.forEach((p,i)=>i===0?ctx.moveTo(p.x*cw,p.y*ch):ctx.lineTo(p.x*cw,p.y*ch)); ctx.stroke(); ctx.restore(); });
+      ctx.textAlign="center"; ctx.textBaseline="middle";
+      state.stickers.forEach((s) => { ctx.save(); ctx.translate(s.x*cw,s.y*ch); ctx.rotate((s.rot*Math.PI)/180); ctx.font=`${s.size*sc}px sans-serif`; ctx.fillText(s.emoji,0,0); ctx.restore(); });
+      if (!twin) return single;
+      const pair = document.createElement("canvas"), g = Math.round(16*sc);
+      pair.width = single.width*2 + g*3; pair.height = single.height + g*2;
+      const pctx = pair.getContext("2d"); pctx.fillStyle="#e4e4e7"; pctx.fillRect(0,0,pair.width,pair.height);
+      pctx.drawImage(single,g,g); pctx.drawImage(single,g*2+single.width,g); return pair;
+    }
+
+    let lastExportUrl = null;
+    let lastExportFilename = "moment-booth.png";
+
+    function triggerBlobDownload(url, filename) {
+      try {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.rel = "noopener";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => a.remove(), 200);
+      } catch (_) {}
+    }
+
+    function openSaveModal(dataUrl, filename, twin) {
+      $("saveModalTitle").textContent = twin ? "2장 페어 인화지 직접 저장" : "고화질 네컷사진 직접 저장";
+      $("saveModalImg").src = dataUrl;
+      lastExportFilename = filename;
+      const m = $("saveFallbackModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    }
+
+    async function downloadExport(twin = false) {
+      const c = await renderFinalCanvas(twin);
+      const filename = `moment-booth-${twin ? "twin-" : ""}${getTodayFormatted().replace(/\./g, "")}.png`;
+      const dataUrl = c.toDataURL("image/png");
+
+      if (c.toBlob) {
+        c.toBlob((blob) => {
+          if (blob) {
+            if (lastExportUrl) { try { URL.revokeObjectURL(lastExportUrl); } catch (_) {} }
+            lastExportUrl = URL.createObjectURL(blob);
+            triggerBlobDownload(lastExportUrl, filename);
+          } else {
+            triggerBlobDownload(dataUrl, filename);
+          }
+        }, "image/png");
+      } else {
+        triggerBlobDownload(dataUrl, filename);
+      }
+
+      openSaveModal(dataUrl, filename, twin);
+      showToast("다운로드 요청 완료 · 안 보이면 팝업 사진을 직접 저장해 주세요");
+    }
+
+    async function startTimelapse() {
+      stopTimelapse();
+      const photos = getSelectedPhotos().filter(Boolean); if (!photos.length) return;
+      const imgs = []; for (const p of photos) { try { imgs.push(await loadImage(p)); } catch(_){} }
+      if (!imgs.length) return;
+      const c = $("timelapseCanvas"), ctx = c.getContext("2d");
+      const tick = () => { ctx.save(); ctx.filter = getCombinedFilterCss(); drawCoverImg(ctx, imgs[state.timelapseIdx % imgs.length], 0, 0, c.width, c.height, 0); ctx.restore(); state.timelapseIdx++; };
+      tick(); state.timelapseTimer = setInterval(() => { if (state.timelapsePlaying) tick(); }, 650);
+    }
+    function stopTimelapse() { if (state.timelapseTimer) { clearInterval(state.timelapseTimer); state.timelapseTimer = null; } }
+
+    function stopAutoReturnTimer() { if (state.autoReturnTimer) { clearInterval(state.autoReturnTimer); state.autoReturnTimer = null; } }
+    function startAutoReturnTimer() {
+      stopAutoReturnTimer(); state.autoReturnSec = 45; state.autoReturnPaused = false; updateAutoReturnUi();
+      if (!state.autoReturnEnabled) return;
+      state.autoReturnTimer = setInterval(() => {
+        if (state.autoReturnPaused || !state.autoReturnEnabled || state.step !== "print") return;
+        state.autoReturnSec--; updateAutoReturnUi();
+        if (state.autoReturnSec <= 0) resetSessionToWelcome();
+      }, 1000);
+    }
+    function updateAutoReturnUi() {
+      const b = $("autoReturnBanner"), t = $("autoReturnText"), btn = $("pauseAutoReturnBtn");
+      if (!state.autoReturnEnabled) { b.classList.add("hidden"); return; }
+      b.classList.remove("hidden");
+      t.textContent = state.autoReturnPaused ? "자동 복귀 일시정지됨" : `${state.autoReturnSec}초 후 시작 화면으로 자동 복귀`;
+      btn.textContent = state.autoReturnPaused ? "다시 시작" : "일시정지";
+    }
+    async function toggleFullscreen() {
+      try {
+        if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) {
+          showToast("이 화면에서는 자동 전체화면이 제한돼요 · 브라우저 F11 또는 파일 다운로드 후 실행해 주세요");
+          return;
+        }
+        if (!document.fullscreenElement) {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (!req) {
+            showToast("브라우저 전체화면(F11 / Ctrl+Cmd+F)을 이용해 주세요");
+            return;
+          }
+          await Promise.resolve(req.call(el));
+        } else {
+          const ex = document.exitFullscreen || document.webkitExitFullscreen;
+          if (ex) await Promise.resolve(ex.call(document));
+        }
+      } catch (_) {
+        showToast("공유 링크에서는 자동 전체화면이 제한돼요 · F11 키 또는 파일을 직접 열어 사용해 주세요");
+      }
+    }
+    function resetSessionToWelcome() {
+      if (state.advanceTimeout) clearTimeout(state.advanceTimeout);
+      stopAutoReturnTimer(); stopTimelapse();
+      state.capturedShots = []; state.selectedIndices = []; state.stickers = []; state.selectedStickerId = null;
+      state.strokes = []; state.currentStroke = null; state.doodleMode = false; state.reorderFirstIdx = null;
+      state.brightness = 100; state.contrast = 100; state.warmth = 0; state.saturate = 100;
+      state.grain = false; state.vignette = false; state.roundedPhotos = false; state.filterId = "normal";
+      $("sliderBrightness").value=100; $("valBrightness").textContent="100%";
+      $("sliderContrast").value=100; $("valContrast").textContent="100%";
+      $("sliderWarmth").value=0; $("valWarmth").textContent="0%";
+      $("sliderSaturate").value=100; $("valSaturate").textContent="100%";
+      $("grainStatusBadge").textContent="OFF"; $("vignetteStatusBadge").textContent="OFF"; $("roundedStatusBadge").textContent="OFF";
+      $("shootProgressBar").style.width="0%";
+      syncDoodleToggleUi(); applyCameraEffects(); goToStep("welcome");
+    }
+
+    async function goToStep(step) {
+      if (state.advanceTimeout) clearTimeout(state.advanceTimeout);
+      state.step = step;
+      const isWelcome = step === "welcome";
+      $("kioskHeader").classList.toggle("hidden", isWelcome);
+
+      STEP_ORDER.forEach((s) => {
+        const el = $("step" + s.charAt(0).toUpperCase() + s.slice(1));
+        const active = s === step;
+        el.classList.toggle("hidden", !active);
+        if (s === "customize" || s === "print") el.classList.toggle("flex", active);
+        else el.classList.toggle("flex", active);
+        if (active) { el.classList.remove("screen-enter"); void el.offsetWidth; el.classList.add("screen-enter"); }
+      });
+
+      const curIdx = STEP_ORDER.indexOf(step);
+      document.querySelectorAll(".step-nav-btn").forEach((b) => {
+        const idx = STEP_ORDER.indexOf(b.dataset.step);
+        const active = b.dataset.step === step;
+        b.className = active
+          ? "step-nav-btn shrink-0 rounded-full bg-zinc-950 px-3 py-1.5 text-[11px] font-black text-white shadow-sm transition sm:text-xs"
+          : idx < curIdx
+            ? "step-nav-btn shrink-0 rounded-full bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#ff3b6f] transition sm:text-xs"
+            : "step-nav-btn shrink-0 rounded-full px-2.5 py-1.5 text-[11px] font-semibold text-zinc-400 transition hover:text-zinc-900 sm:text-xs";
+      });
+
+      if (step !== "print") { stopTimelapse(); stopAutoReturnTimer(); }
+      if (step === "layout") renderLayoutStep();
+      if (step === "capture") { renderFilters(); updateHud(); }
+      if (step === "pick") renderPickStep();
+      if (step === "customize") { ensureDemoIfEmpty(); syncSelectedIndicesToLayout(); renderFilters(); renderPreview(); }
+      if (step === "print") { const c = await renderFinalCanvas(false); $("finalExportPreviewImg").src = c.toDataURL("image/png"); startTimelapse(); startAutoReturnTimer(); }
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function readFile(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
+    async function handleUpload(list, autoMove = false) {
+      const files = Array.from(list || []).filter((f) => f.type.startsWith("image/")); if (!files.length) return;
+      for (const f of files.slice(0, 8)) { try { state.capturedShots.push(await readFile(f)); } catch(_){} }
+      updateHud(); renderPickStep();
+      showToast(`${Math.min(files.length, 8)}장 불러오기 완료!`, "success");
+      if (autoMove) goToStep("pick");
+    }
+
+    function initEvents() {
+      $("welcomeStartBtn").addEventListener("click", () => goToStep("layout"));
+      $("welcomeDemoBtn").addEventListener("click", () => { state.capturedShots = generateDemoShots(6); syncSelectedIndicesToLayout(); goToStep("pick"); });
+      $("welcomeFullscreenBtn").addEventListener("click", toggleFullscreen);
+      $("fullscreenToggleBtn").addEventListener("click", toggleFullscreen);
+      $("welcomeAutoResetToggle").addEventListener("click", () => {
+        state.autoReturnEnabled = !state.autoReturnEnabled;
+        $("welcomeAutoResetDot").className = state.autoReturnEnabled ? "h-2 w-2 rounded-full bg-emerald-500" : "h-2 w-2 rounded-full bg-zinc-300";
+        $("welcomeAutoResetToggle").querySelector("span:last-child").textContent = state.autoReturnEnabled ? "자동 복귀 ON" : "자동 복귀 OFF";
+      });
+      $("headerBackBtn").addEventListener("click", () => {
+        const idx = STEP_ORDER.indexOf(state.step);
+        if (idx > 0) goToStep(STEP_ORDER[idx - 1]);
+      });
+      $("homeResetBtn").addEventListener("click", resetSessionToWelcome);
+      $("nextGuestBtn").addEventListener("click", resetSessionToWelcome);
+      $("pauseAutoReturnBtn").addEventListener("click", () => { state.autoReturnPaused = !state.autoReturnPaused; updateAutoReturnUi(); });
+
+      document.querySelectorAll(".step-nav-btn").forEach((b) => b.addEventListener("click", () => goToStep(b.dataset.step)));
+      $("layoutNextBtn").addEventListener("click", () => goToStep("capture"));
+      $("skipToPickBtn").addEventListener("click", () => goToStep("pick"));
+      $("pickRetakeBtn").addEventListener("click", () => goToStep("capture"));
+      $("pickNextBtn").addEventListener("click", () => { ensureDemoIfEmpty(); syncSelectedIndicesToLayout(); goToStep("customize"); });
+      $("goToPrintBtn").addEventListener("click", () => goToStep("print"));
+
+      $("startCameraBtn").addEventListener("click", startCamera);
+      $("fallbackStartCamBtn").addEventListener("click", startCamera);
+      $("mirrorToggleBtn").addEventListener("click", () => { state.mirror = !state.mirror; $("mirrorToggleBtn").querySelector("span").textContent = state.mirror ? "좌우반전 ON" : "좌우반전 OFF"; applyCameraEffects(); });
+      $("highAngleToggleBtn").addEventListener("click", () => { state.highAngle = !state.highAngle; $("highAngleToggleBtn").classList.toggle("border-[#ff3b6f]", state.highAngle); $("highAngleToggleBtn").classList.toggle("bg-pink-50", state.highAngle); applyCameraEffects(); });
+      $("muteToggleBtn").addEventListener("click", () => { state.muted = !state.muted; $("muteToggleBtn").querySelector("i").setAttribute("data-lucide", state.muted ? "volume-x" : "volume-2"); if (window.lucide) lucide.createIcons(); });
+
+      document.querySelectorAll(".shot-count-btn").forEach((b) => b.addEventListener("click", () => {
+        state.totalShots = Number(b.dataset.totalshots);
+        document.querySelectorAll(".shot-count-btn").forEach((x) => x.className = Number(x.dataset.totalshots)===state.totalShots ? "shot-count-btn rounded-full border border-zinc-950 bg-zinc-950 px-2.5 py-1 text-xs font-bold text-white" : "shot-count-btn rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-zinc-700");
+        updateHud();
+      }));
+      document.querySelectorAll(".timer-btn").forEach((b) => b.addEventListener("click", () => {
+        state.timerSec = Number(b.dataset.timer);
+        document.querySelectorAll(".timer-btn").forEach((x) => x.className = Number(x.dataset.timer)===state.timerSec ? "timer-btn rounded-full border border-zinc-950 bg-zinc-950 px-2.5 py-1 text-xs font-bold text-white" : "timer-btn rounded-full border border-zinc-200 bg-white px-2.5 py-1 text-xs font-bold text-zinc-700");
+      }));
+
+      $("singleShotBtn").addEventListener("click", shootOne);
+      $("autoShootBtn").addEventListener("click", shootAutoSequence);
+      $("batchUploadInput").addEventListener("change", (e) => { handleUpload(e.target.files, true); e.target.value = ""; });
+      $("nativeCamInput").addEventListener("change", (e) => {
+        handleUpload(e.target.files, false);
+        e.target.value = "";
+        if (state.capturedShots.length >= getRequiredSlots()) {
+          showToast(`${state.capturedShots.length}장 준비 완료! '배치·프레임'으로 넘어가 보세요`, "success");
+        }
+      });
+      $("pickUploadInput").addEventListener("change", (e) => { handleUpload(e.target.files, false); e.target.value = ""; });
+      $("fillDemoBtn").addEventListener("click", () => { state.capturedShots = generateDemoShots(6); state.selectedIndices = []; goToStep("pick"); showToast("데모 6컷이 준비됐어요! 베스트 컷을 골라보세요", "success"); });
+      $("pickDemoFillBtn").addEventListener("click", () => { state.capturedShots = generateDemoShots(6); state.selectedIndices = []; renderPickStep(); });
+      $("pickResetOrderBtn").addEventListener("click", () => { state.selectedIndices = []; renderPickStep(); });
+
+      document.querySelectorAll(".cust-tab").forEach((b) => b.addEventListener("click", () => {
+        const t = b.dataset.panel;
+        document.querySelectorAll(".cust-tab").forEach((x) => x.className = x.dataset.panel===t ? "cust-tab rounded-xl bg-white py-2.5 text-xs font-extrabold text-zinc-950 shadow-sm transition" : "cust-tab rounded-xl py-2.5 text-xs font-bold text-zinc-600 transition");
+        document.querySelectorAll(".cust-panel").forEach((p) => p.classList.add("hidden"));
+        $("panel" + t.charAt(0).toUpperCase() + t.slice(1)).classList.remove("hidden");
+      }));
+
+      const bindSlider = (id, key, lid) => $(id).addEventListener("input", (e) => { state[key] = Number(e.target.value); $(lid).textContent = `${state[key]}%`; applyCameraEffects(); renderPreview(); });
+      bindSlider("sliderBrightness","brightness","valBrightness"); bindSlider("sliderContrast","contrast","valContrast");
+      bindSlider("sliderWarmth","warmth","valWarmth"); bindSlider("sliderSaturate","saturate","valSaturate");
+      $("resetAdjustBtn").addEventListener("click", () => {
+        state.brightness=100; state.contrast=100; state.warmth=0; state.saturate=100;
+        $("sliderBrightness").value=100; $("valBrightness").textContent="100%"; $("sliderContrast").value=100; $("valContrast").textContent="100%";
+        $("sliderWarmth").value=0; $("valWarmth").textContent="0%"; $("sliderSaturate").value=100; $("valSaturate").textContent="100%";
+        applyCameraEffects(); renderPreview();
+      });
+
+      const togglePill = (btnId, badgeId, key) => $(btnId).addEventListener("click", () => {
+        state[key] = !state[key];
+        $(badgeId).textContent = state[key] ? "ON" : "OFF";
+        $(badgeId).className = state[key] ? "rounded-full bg-[#ff3b6f] px-2 py-0.5 text-[10px] font-bold text-white" : "rounded-full bg-zinc-100 px-2 py-0.5 text-[10px]";
+        renderPreview();
+      });
+      togglePill("grainToggleBtn","grainStatusBadge","grain");
+      togglePill("vignetteToggleBtn","vignetteStatusBadge","vignette");
+      togglePill("roundedToggleBtn","roundedStatusBadge","roundedPhotos");
+
+      $("stkSmallerBtn").addEventListener("click", () => { const s = state.stickers.find((i)=>i.id===state.selectedStickerId); if(s){ s.size=Math.max(18,s.size-6); renderStickers(); } });
+      $("stkLargerBtn").addEventListener("click", () => { const s = state.stickers.find((i)=>i.id===state.selectedStickerId); if(s){ s.size=Math.min(82,s.size+6); renderStickers(); } });
+      $("stkRotateLeftBtn").addEventListener("click", () => { const s = state.stickers.find((i)=>i.id===state.selectedStickerId); if(s){ s.rot-=15; renderStickers(); } });
+      $("stkRotateRightBtn").addEventListener("click", () => { const s = state.stickers.find((i)=>i.id===state.selectedStickerId); if(s){ s.rot+=15; renderStickers(); } });
+      $("stkDeleteBtn").addEventListener("click", () => { state.stickers = state.stickers.filter((i)=>i.id!==state.selectedStickerId); state.selectedStickerId=null; renderStickers(); });
+      $("clearStickersBtn").addEventListener("click", () => { state.stickers=[]; state.selectedStickerId=null; renderStickers(); });
+
+      $("doodleModeToggleBtn").addEventListener("click", () => { state.doodleMode = !state.doodleMode; if(state.doodleMode) state.selectedStickerId=null; syncDoodleToggleUi(); renderStickers(); });
+      $("penSizeSlider").addEventListener("input", (e) => { state.penSize = Number(e.target.value); $("penSizeLabel").textContent = `${state.penSize}px`; });
+      $("doodleUndoBtn").addEventListener("click", () => { state.strokes.pop(); renderDoodleStrokes(); });
+      $("doodleClearBtn").addEventListener("click", () => { state.strokes=[]; renderDoodleStrokes(); });
+
+      $("frameTitleInput").addEventListener("input", (e) => { state.title = e.target.value; renderPreview(); });
+      $("frameSubInput").addEventListener("input", (e) => { state.subText = e.target.value; renderPreview(); });
+      $("qrToggleBtn").addEventListener("click", () => {
+        state.showQr = !state.showQr;
+        $("qrToggleBtn").classList.toggle("bg-zinc-950", state.showQr); $("qrToggleBtn").classList.toggle("bg-zinc-300", !state.showQr);
+        $("qrToggleDot").classList.toggle("translate-x-6", state.showQr); $("qrToggleDot").classList.toggle("translate-x-1", !state.showQr);
+        renderPreview();
+      });
+
+      $("downloadSingleBtn").addEventListener("click", () => downloadExport(false));
+      $("downloadTwinBtn").addEventListener("click", () => downloadExport(true));
+      const closeSaveModal = () => { const m = $("saveFallbackModal"); m.classList.add("hidden"); m.classList.remove("flex"); };
+      $("closeSaveModalBtn").addEventListener("click", closeSaveModal);
+      $("saveModalCloseBtn2").addEventListener("click", closeSaveModal);
+      $("saveFallbackModal").addEventListener("click", (e) => { if (e.target.id === "saveFallbackModal") closeSaveModal(); });
+      $("saveModalRetryBtn").addEventListener("click", () => {
+        const src = lastExportUrl || $("saveModalImg").src;
+        if (src) {
+          triggerBlobDownload(src, lastExportFilename);
+          showToast("다운로드를 다시 요청했어요 · 안 되면 위 이미지를 길게 눌러/우클릭 저장하세요");
+        }
+      });
+      $("timelapsePlayToggleBtn").addEventListener("click", () => { state.timelapsePlaying = !state.timelapsePlaying; $("timelapsePlayToggleBtn").textContent = state.timelapsePlaying ? "일시정지" : "재생"; });
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      $("frameSubInput").value = state.subText;
+      renderLayoutStep();
+      renderThemeStep();
+      renderFilters();
+      renderStickerAndPenPickers();
+      setupDoodleEvents();
+      initEvents();
+      goToStep("welcome");
+      if (window.lucide) lucide.createIcons();
+    });
+    if ("serviceWorker" in navigator && location.protocol === "https:") {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
